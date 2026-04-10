@@ -1,0 +1,425 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+<div class="nav nav-tabs mb-4">
+    <a class="nav-link" href="{{ url_for('beds_view') }}">
+        <i class="bi bi-hospital"></i> Bed Management
+    </a>
+    <a class="nav-link" href="{{ url_for('boarding_alerts') }}">
+        <i class="bi bi-exclamation-triangle"></i> Boarding Alerts
+    </a>
+    <a class="nav-link" href="{{ url_for('emergency_guidelines') }}">
+        <i class="bi bi-journal-medical"></i> Clinical Guidelines
+    </a>
+    <a class="nav-link active" href="{{ url_for('analytics_dashboard') }}">
+        <i class="bi bi-graph-up"></i> Analytics
+    </a> 
+</div>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4>Analytics Dashboard</h4>
+            <div class="text-muted">{{ date_range }}</div>
+        </div>
+        <div class="d-flex gap-3">
+            <!-- Range Selector -->
+            <div class="btn-group">
+                <a href="{{ url_for('analytics_dashboard', range='week') }}" 
+                   class="btn btn-outline-primary {{ 'active' if request.args.get('range', 'week') == 'week' }}">
+                    Weekly
+                </a>
+                <a href="{{ url_for('analytics_dashboard', range='month') }}" 
+                   class="btn btn-outline-primary {{ 'active' if request.args.get('range') == 'month' }}">
+                    Monthly
+                </a>
+                <a href="{{ url_for('analytics_dashboard', range='year') }}" 
+                   class="btn btn-outline-primary {{ 'active' if request.args.get('range') == 'year' }}">
+                    Yearly
+                </a>
+            </div>
+            <!-- Export Options -->
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-primary" onclick="window.print()">
+                    <i class="bi bi-printer"></i> Print Report
+                </button>
+                <button type="button" class="btn btn-outline-success" onclick="exportToCSV()">
+                    <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-subtitle mb-2 text-muted">Bed Occupancy Rate</h6>
+                    <h2 class="card-title mb-0">{{ "%.1f"|format(occupancy_rate) }}%</h2>
+                    <div class="progress mt-2" style="height: 4px;">
+                        <div class="progress-bar" role="progressbar" style="width: {{ occupancy_rate }}%;" aria-valuenow="{{ occupancy_rate }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-subtitle mb-2 text-muted">Average Length of Stay</h6>
+                    <h2 class="card-title mb-0">{{ "%.1f"|format(avg_stay/3600) }}h</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-subtitle mb-2 text-muted">Available Beds</h6>
+                    <h2 class="card-title mb-0">{{ total_beds - occupied_beds }}/{{ total_beds }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-subtitle mb-2 text-muted">Current Patients</h6>
+                    <h2 class="card-title mb-0">{{ occupied_beds }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Bed Occupancy by Zone</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="zoneOccupancyChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Patient Flow Timeline</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="patientFlowChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+            <!-- Chart Data as JSON for JS -->
+            <script id="zone-occupancy-data" type="application/json">
+                {{ [
+                    beds|selectattr('color_zone', 'equalto', 'red')|selectattr('is_available', 'equalto', false)|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'orange')|selectattr('is_available', 'equalto', false)|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'blue')|selectattr('is_available', 'equalto', false)|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'green')|selectattr('is_available', 'equalto', false)|list|length
+                ] | tojson }}
+            </script>
+            <script id="zone-occupancy-data" type="application/json">
+                {{ [
+                    beds|selectattr('color_zone', 'equalto', 'red')|selectattr('is_available', 'equalto', false)|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'orange')|selectattr('is_available', 'equalto', false)|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'blue')|selectattr('is_available', 'equalto', false)|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'green')|selectattr('is_available', 'equalto', false)|list|length
+                ] | tojson }}
+            </script>
+            <script id="zone-labels-data" type="application/json">{{ ['Red Zone', 'Orange Zone', 'Blue Zone', 'Green Zone'] | tojson }}</script>
+            <script id="zone-totalbeds-data" type="application/json">{{ [
+                    beds|selectattr('color_zone', 'equalto', 'red')|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'orange')|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'blue')|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'green')|list|length
+            ] | tojson }}</script>
+            <script id="zone-availablebeds-data" type="application/json">{{ [
+                    beds|selectattr('color_zone', 'equalto', 'red')|selectattr('is_available', 'equalto', true)|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'orange')|selectattr('is_available', 'equalto', true)|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'blue')|selectattr('is_available', 'equalto', true)|list|length,
+                    beds|selectattr('color_zone', 'equalto', 'green')|selectattr('is_available', 'equalto', true)|list|length
+            ] | tojson }}</script>
+            <script id="zone-labels-data" type="application/json">{{ ['Red Zone', 'Orange Zone', 'Blue Zone', 'Green Zone'] | tojson }}</script>
+
+    <!-- User Activity Analytics -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title mb-0">User Working Days & Leaves</h5>
+                <div class="small text-muted">{{ date_range }}</div>
+            </div>
+            <!-- Search and Filter Controls -->
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" id="userSearch" placeholder="Search users..." 
+                           onkeyup="filterTable()">
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" id="roleFilter" onchange="filterTable()">
+                        <option value="">All Roles</option>
+                        <option value="HOD">HOD</option>
+                        <option value="Doctor">Doctor</option>
+                        <option value="Nurse">Nurse</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="userStatsTable">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" style="min-width: 150px;">User</th>
+                            <th rowspan="2" class="text-center">Role</th>
+                            <th rowspan="2" class="text-center">Status</th>
+                            {% set days = [] %}
+                            {% for date in date_range_days %}
+                                {% if date.weekday() < 5 %}  {# Skip weekends #}
+                                    {% set _ = days.append(date) %}
+                                    <th class="text-center">{{ date.strftime('%d') }}<br>
+                                        <small>{{ date.strftime('%a') }}</small>
+                                    </th>
+                                {% endif %}
+                            {% endfor %}
+                            <th rowspan="2" class="text-center">Total<br>Days</th>
+                            <th rowspan="2" class="text-center">Total<br>Leaves</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr class="user-row" data-role="{{ user.role }}">
+                            <td>
+                                <div>{{ user.username }}</div>
+                                <small class="text-muted">Last active: {{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else 'Never' }}</small>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-primary">{{ user.role }}</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-{{ 'success' if user.status == 'Active' else 'secondary' }}">
+                                    {{ user.status }}
+                                </span>
+                            </td>
+                            {% for date in days %}
+                                {% set attendance = user.daily_attendance.get(date.strftime('%Y-%m-%d'), {}) %}
+                                <td class="text-center {% if attendance.worked == 'YES' %}bg-success-light{% elif attendance.on_leave == 'YES' %}bg-danger-light{% endif %}">
+                                    {% if attendance.on_leave == 'YES' %}
+                                        <span class="text-danger">L</span>
+                                    {% else %}
+                                        <span class="text-{{ 'success' if attendance.worked == 'YES' else 'secondary' }}">
+                                            {{ attendance.worked }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                            <td class="text-center fw-bold">
+                                {{ user.working_days }}/{{ user.expected_working_days }}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-{{ 'warning' if user.leaves > 0 else 'success' }}">
+                                    {{ user.leaves }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light">
+                            <td colspan="3" class="text-end fw-bold">Totals:</td>
+                            {% for date in days %}
+                                {% set total_present = namespace(count=0) %}
+                                {% for user in users %}
+                                    {% set attendance = user.daily_attendance.get(date.strftime('%Y-%m-%d'), {}) %}
+                                    {% if attendance.worked == 'YES' %}
+                                        {% set total_present.count = total_present.count + 1 %}
+                                    {% endif %}
+                                {% endfor %}
+                                <td class="text-center fw-bold">{{ total_present.count }}</td>
+                            {% endfor %}
+                            <td class="text-center fw-bold">
+                                {{ users|sum(attribute='working_days') }}/{{ users|length * user.expected_working_days }}
+                            </td>
+                            <td class="text-center fw-bold">
+                                {{ users|sum(attribute='leaves') }}
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add filtering script -->
+    <script>
+    function filterTable() {
+        const search = document.getElementById('userSearch').value.toLowerCase();
+        const roleFilter = document.getElementById('roleFilter').value;
+        const rows = document.querySelectorAll('#userStatsTable tbody tr');
+        
+        rows.forEach(row => {
+            const username = row.querySelector('td:first-child').textContent.toLowerCase();
+            const role = row.getAttribute('data-role');
+            
+            const matchesSearch = username.includes(search);
+            const matchesRole = !roleFilter || role === roleFilter;
+            
+            row.style.display = matchesSearch && matchesRole ? '' : 'none';
+        });
+    }
+    </script>
+
+    <!-- Detailed Stats -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Bed Statistics</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Zone</th>
+                            <th>Total Beds</th>
+                            <th>Occupied</th>
+                            <th>Available</th>
+                            <th>Occupancy Rate</th>
+                            <th>Avg. Stay Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for zone in ['red', 'orange', 'blue', 'green'] %}
+                            <tr>
+                                <td>{{ zone|title }} Zone</td>
+                                <td>{{ beds|selectattr('color_zone', 'equalto', zone)|list|length }}</td>
+                                <td>{{ beds|selectattr('color_zone', 'equalto', zone)|selectattr('is_available', 'equalto', false)|list|length }}</td>
+                                <td>{{ beds|selectattr('color_zone', 'equalto', zone)|selectattr('is_available', 'equalto', true)|list|length }}</td>
+                                <td>
+                                    {% set zone_beds = beds|selectattr('color_zone', 'equalto', zone)|list %}
+                                    {% set occupied = zone_beds|selectattr('is_available', 'equalto', false)|list|length %}
+                                    {% if zone_beds|length > 0 %}
+                                        {{ "%.1f"|format(occupied / zone_beds|length * 100) }}%
+                                    {% else %}
+                                        0%
+                                    {% endif %}
+                                </td>
+                                <td>-</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Zone Occupancy Chart using JSON data
+    const zoneLabels = JSON.parse(document.getElementById('zone-labels-data').textContent);
+    const zoneData = JSON.parse(document.getElementById('zone-occupancy-data').textContent);
+    new Chart(document.getElementById('zoneOccupancyChart'), {
+        type: 'bar',
+        data: {
+            labels: zoneLabels,
+            datasets: [{
+                label: 'Occupied Beds',
+                data: zoneData,
+                backgroundColor: ['rgba(220,53,69,0.5)', 'rgba(253,126,20,0.5)', 'rgba(13,202,240,0.5)', 'rgba(25,135,84,0.5)']
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+
+    // Patient Flow Chart (placeholder - you'll need to pass actual time series data)
+    new Chart(document.getElementById('patientFlowChart'), {
+        type: 'line',
+        data: {
+            labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+            datasets: [{
+                label: 'Patient Count',
+                data: [10, 12, 15, 18, 16, 14],
+                borderColor: 'rgba(13,110,253,0.5)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 5
+                    }
+                }
+            }
+        }
+    });
+});
+
+// Export to CSV function
+function exportToCSV() {
+    const rows = [
+        ['Zone', 'Total Beds', 'Occupied', 'Available', 'Occupancy Rate']
+    ];
+
+
+    // Use JSON for CSV export
+        const csvZones = JSON.parse(document.getElementById('zone-labels-data').textContent);
+        const csvData = JSON.parse(document.getElementById('zone-occupancy-data').textContent);
+        const totalBeds = JSON.parse(document.getElementById('zone-totalbeds-data').textContent);
+        const availableBeds = JSON.parse(document.getElementById('zone-availablebeds-data').textContent);
+    const occupancyRates = totalBeds.map((t, i) => t > 0 ? ((csvData[i] / t) * 100).toFixed(1) + '%' : '0%');
+    for (let i = 0; i < csvZones.length; i++) {
+        rows.push([
+            csvZones[i],
+            totalBeds[i],
+            csvData[i],
+            availableBeds[i],
+            occupancyRates[i]
+        ]);
+    }
+
+    let csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', 'bed_analytics.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function exportToCSV() {
+    // Implementation for CSV export
+    alert('Exporting data to CSV...');
+}
+</script>
+
+<script id="zone-occupancy-data" type="application/json">
+  {{ [
+    beds|selectattr('color_zone', 'equalto', 'red')|selectattr('is_available', 'equalto', false)|list|length,
+    beds|selectattr('color_zone', 'equalto', 'orange')|selectattr('is_available', 'equalto', false)|list|length,
+    beds|selectattr('color_zone', 'equalto', 'blue')|selectattr('is_available', 'equalto', false)|list|length,
+    beds|selectattr('color_zone', 'equalto', 'green')|selectattr('is_available', 'equalto', false)|list|length
+  ] | tojson }}
+</script>
+{% endblock %}

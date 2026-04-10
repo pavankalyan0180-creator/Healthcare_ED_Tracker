@@ -1,0 +1,5 @@
+lines = open('app.py', 'r', encoding='utf-8').readlines()
+print("Line 87 full length:", len(lines[86]))
+print("Line 87:")
+print(lines[86])
+print("Line 87 ends with:", repr(lines[86][-50:]))

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Boarding Alerts{% endblock %}
+
+{% block content %}
+<div class="nav nav-tabs mb-4">
+    <a class="nav-link" href="{{ url_for('beds_view') }}">
+        <i class="bi bi-hospital"></i> Bed Management
+    </a>
+    <a class="nav-link active" href="{{ url_for('boarding_alerts') }}">
+        <i class="bi bi-exclamation-triangle"></i> Boarding Alerts
+    </a>
+</div>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">Boarding Alerts</h4>
+        <form class="d-flex" method="get" action="{{ url_for('boarding_alerts') }}">
+            <input type="text" name="search" class="form-control form-control-sm me-2" placeholder="Search alerts, patient, bed, zone..." value="{{ request.args.get('search', '') }}">
+            <button class="btn btn-outline-primary btn-sm" type="submit">Search</button>
+        </form>
+    </div>
+
+    <!-- Alert Summary Cards -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <h6>Critical Alerts</h6>
+                    <h4>{{ alerts|selectattr('severity', 'equalto', 'critical')|list|length }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card bg-warning">
+                <div class="card-body">
+                    <h6>Warning Alerts</h6>
+                    <h4>{{ alerts|selectattr('severity', 'equalto', 'warning')|list|length }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h6>Total Active Alerts</h6>
+                    <h4>{{ alerts|length }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert List -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Active Alerts</h5>
+        </div>
+        <div class="card-body">
+            {% if alerts %}
+                <div class="list-group">
+                    {% for alert in alerts %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h5 class="mb-1">
+                                    <span class="badge {% if alert.severity == 'critical' %}bg-danger{% elif alert.severity == 'warning' %}bg-warning{% else %}bg-info{% endif %} me-2">
+                                        {{ alert.severity|title }}
+                                    </span>
+                                    {{ alert.message }}
+                                </h5>
+                                <small>{{ alert.created_at|humanize }}</small>
+                            </div>
+                            <p class="mb-1">
+                                Patient: <a href="{{ url_for('patient_profile', patient_id=alert.patient_id) }}">
+                                    {{ alert.patient.name }}
+                                </a>
+                                {% if alert.patient.bed %}
+                                    | Bed: <strong>{{ alert.patient.bed.bed_number }}</strong>
+                                    | Zone: <strong>{{ alert.patient.bed.zone }}</strong>
+                                {% endif %}
+                                | Dept: <strong>{{ alert.patient.department }}</strong>
+                            </p>
+                            <div class="d-flex gap-2 justify-content-end">
+                                <form action="{{ url_for('resolve_alert', alert_id=alert.id) }}" method="POST" class="d-inline">
+                                    {{ csrf_token() }}
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check-lg"></i> Mark Resolved
+                                    </button>
+                                </form>
+                                <button class="btn btn-sm btn-outline-primary" onclick="alert('Nurse has been called for this patient!')">
+                                    <i class="bi bi-telephone"></i> Call Nurse
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="alert('Alert escalated to senior staff!')">
+                                    <i class="bi bi-arrow-up-circle"></i> Escalate
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-check-circle text-success" style="font-size: 2rem;"></i>
+                    <p class="mt-2">No active alerts at this time.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Lab Test{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2>Lab Test Page</h2>
+    
+    <!-- New Lab Request Button -->
+    <button type="button" class="btn btn-primary mb-4" data-bs-toggle="modal" data-bs-target="#newLabRequestModal">
+        <i class="bi bi-plus-circle me-2"></i>New Lab Request
+    </button>
+
+    <!-- Lab Requests Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Lab Requests</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Test Name</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Requested At</th>
+                            <th>Results</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="labRequestsTable">
+                        <tr>
+                            <td colspan="6" class="text-center">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lab Request Modal -->
+<div class="modal fade" id="newLabRequestModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">New Lab Request</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="labRequestForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Test Name</label>
+                        <select name="test_name" class="form-select" required>
+                            <option value="">Select Test</option>
+                            <option value="CBC">Complete Blood Count (CBC)</option>
+                            <option value="CMP">Comprehensive Metabolic Panel (CMP)</option>
+                            <option value="TROPONIN">Cardiac Troponin</option>
+                            <option value="BNP">B-type Natriuretic Peptide (BNP)</option>
+                            <option value="DDIMER">D-dimer</option>
+                            <option value="ABG">Arterial Blood Gas (ABG)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Priority</label>
+                        <select name="priority" class="form-select" required>
+                            <option value="Routine">Routine</option>
+                            <option value="High">High</option>
+                            <option value="Urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Clinical Notes</label>
+                        <textarea name="clinical_notes" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        loadLabRequests();
+        setupLabRequestForm();
+    });
+
+    function loadLabRequests() {
+        fetch('/api/lab_requests')
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('labRequestsTable');
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center">No lab requests found</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.map(request => `
+                    <tr>
+                        <td>${request.test_name}</td>
+                        <td><span class="badge bg-${request.priority === 'Urgent' ? 'danger' : request.priority === 'High' ? 'warning' : 'info'}">${request.priority}</span></td>
+                        <td><span class="badge bg-${request.status === 'Completed' ? 'success' : request.status === 'In Progress' ? 'warning' : 'secondary'}">${request.status}</span></td>
+                        <td>${new Date(request.requested_at).toLocaleString()}</td>
+                        <td>
+                            ${request.results ? 
+                                `<button class="btn btn-sm btn-outline-info" onclick="viewResults(${request.id})">View Results</button>` : 
+                                '-'}
+                        </td>
+                        <td>
+                            ${request.status === 'Pending' ? 
+                                `<button class="btn btn-sm btn-danger" onclick="cancelRequest(${request.id})">Cancel</button>` : 
+                                '-'}
+                        </td>
+                    </tr>
+                `).join('');
+            })
+            .catch(error => {
+                console.error('Error loading lab requests:', error);
+                document.getElementById('labRequestsTable').innerHTML = 
+                    '<tr><td colspan="6" class="text-center text-danger">Error loading lab requests</td></tr>';
+            });
+    }
+
+    function setupLabRequestForm() {
+        document.getElementById('labRequestForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/api/lab_requests', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(Object.fromEntries(formData))
+            })
+            .then(response => {
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('newLabRequestModal')).hide();
+                    loadLabRequests();
+                    this.reset();
+                } else {
+                    throw new Error('Failed to create lab request');
+                }
+            })
+            .catch(error => {
+                console.error('Error creating lab request:', error);
+                alert('Failed to create lab request. Please try again.');
+            });
+        });
+    }
+
+    function viewResults(requestId) {
+        fetch(`/api/lab_results/${requestId}`)
+            .then(response => response.json())
+            .then(data => {
+                alert(data.results || 'No results available yet');
+            })
+            .catch(error => {
+                console.error('Error viewing results:', error);
+                alert('Error loading results. Please try again.');
+            });
+    }
+
+    function cancelRequest(requestId) {
+        if (confirm('Are you sure you want to cancel this lab request?')) {
+            fetch(`/api/lab_requests/${requestId}`, { method: 'DELETE' })
+                .then(response => {
+                    if (response.ok) {
+                        loadLabRequests();
+                    } else {
+                        throw new Error('Failed to cancel request');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error canceling request:', error);
+                    alert('Failed to cancel request. Please try again.');
+                });
+        }
+    }
+</script>
+{% endblock %}

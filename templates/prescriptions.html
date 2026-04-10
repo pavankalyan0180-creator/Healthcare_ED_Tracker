@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.name }} - Prescriptions{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1">
+                <i class="bi bi-prescription2 text-primary me-2"></i>
+                Prescriptions - {{ patient.name }}
+            </h4>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('patient_profile', patient_id=patient.id) }}">Patient Profile</a></li>
+                    <li class="breadcrumb-item active">Prescriptions</li>
+                </ol>
+            </nav>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newPrescriptionModal">
+            <i class="bi bi-plus-lg"></i> New Prescription
+        </button>
+    </div>
+
+    <!-- Active Prescriptions -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Active Prescriptions</h5>
+        </div>
+        <div class="card-body">
+            {% if active_prescriptions %}
+                {% for prescription in active_prescriptions %}
+                    <div class="prescription-card mb-3 p-3 border rounded">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h6 class="mb-1">Prescribed on {{ prescription.prescribed_at|datetime }}</h6>
+                                <p class="text-muted small mb-0">By {{ prescription.prescribed_by }}</p>
+                            </div>
+                            <div class="d-flex">
+                                <button class="btn btn-sm btn-outline-primary me-2" data-bs-toggle="modal" data-bs-target="#editPrescriptionModal{{ prescription.id }}">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </button>
+                                <form action="{{ url_for('complete_prescription', patient_id=patient.id, prescription_id=prescription.id) }}" method="POST" style="display: inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-success" onclick="return confirm('Mark this prescription as completed?')">
+                                        <i class="bi bi-check2"></i> Mark Complete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        {% if prescription.diagnosis %}
+                            <div class="mb-2">
+                                <strong>Diagnosis:</strong> {{ prescription.diagnosis }}
+                            </div>
+                        {% endif %}
+                        
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Drug</th>
+                                    <th>Dosage</th>
+                                    <th>Frequency</th>
+                                    <th>Duration</th>
+                                    <th>Instructions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in prescription.items %}
+                                    <tr>
+                                        <td>{{ item.drug_name if item.drug_name is defined else (item.drug.name if item.drug is defined and item.drug.name is defined else '') }}</td>
+                                        <td>{{ item.dosage }}</td>
+                                        <td>{{ item.frequency }}</td>
+                                        <td>{{ item.duration }}</td>
+                                        <td>{{ item.instructions }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        
+                        {% if prescription.notes %}
+                            <div class="mt-2">
+                                <strong>Notes:</strong> {{ prescription.notes }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-prescription2 text-muted" style="font-size: 2rem;"></i>
+                    <p class="mt-2">No active prescriptions</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Edit Prescription Modal -->
+    {% for prescription in active_prescriptions %}
+    <div class="modal fade" id="editPrescriptionModal{{ prescription.id }}" tabindex="-1" aria-labelledby="editPrescriptionModalLabel{{ prescription.id }}" aria-hidden="true">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+                    <form method="POST" action="{{ url_for('edit_prescription', patient_id=patient.id, prescription_id=prescription.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-header">
+              <h5 class="modal-title" id="editPrescriptionModalLabel{{ prescription.id }}">Edit Prescription</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Diagnosis</label>
+                    <input type="text" name="diagnosis" class="form-control" value="{{ prescription.diagnosis }}">
+                </div>
+
+                <div id="edit-prescription-items-{{ prescription.id }}">
+                    {% for item in prescription.items %}
+                    <div class="prescription-item mb-3 p-3 border rounded">
+                        <input type="hidden" name="item_id[]" value="{{ item.id }}">
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label">Drug</label>
+                                <input type="text" name="drug_name[]" class="form-control" value="{{ item.drug_name }}" required>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label class="form-label">Dosage</label>
+                                <input type="text" name="dosage[]" class="form-control" value="{{ item.dosage }}" required>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label class="form-label">Frequency</label>
+                                <select name="frequency[]" class="form-select" required>
+                                    <option value="once daily" {% if item.frequency == 'once daily' %}selected{% endif %}>Once Daily</option>
+                                    <option value="twice daily" {% if item.frequency == 'twice daily' %}selected{% endif %}>Twice Daily</option>
+                                    <option value="thrice daily" {% if item.frequency == 'thrice daily' %}selected{% endif %}>Thrice Daily</option>
+                                    <option value="four times daily" {% if item.frequency == 'four times daily' %}selected{% endif %}>Four Times Daily</option>
+                                    <option value="as needed" {% if item.frequency == 'as needed' %}selected{% endif %}>As Needed</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label">Duration</label>
+                                <input type="text" name="duration[]" class="form-control" value="{{ item.duration }}" required>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label">Instructions</label>
+                                <input type="text" name="instructions[]" class="form-control" value="{{ item.instructions }}">
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3 mt-3">
+                    <label class="form-label">Additional Notes</label>
+                    <textarea name="notes" class="form-control" rows="2">{{ prescription.notes }}</textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- Prescription History -->
+    {% if completed_prescriptions %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Prescription History</h5>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="prescriptionHistory">
+                    {% for prescription in completed_prescriptions %}
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#prescription{{ prescription.id }}">
+                                    {{ prescription.prescribed_at|datetime }} - {{ prescription.prescribed_by }}
+                                </button>
+                            </h2>
+                            <div id="prescription{{ prescription.id }}" class="accordion-collapse collapse" data-bs-parent="#prescriptionHistory">
+                                <div class="accordion-body">
+                                    {% if prescription.diagnosis %}
+                                        <div class="mb-2">
+                                            <strong>Diagnosis:</strong> {{ prescription.diagnosis }}
+                                        </div>
+                                    {% endif %}
+                                    
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Drug</th>
+                                                <th>Dosage</th>
+                                                <th>Frequency</th>
+                                                <th>Duration</th>
+                                                <th>Instructions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for item in prescription.items %}
+                                                <tr>
+                                                    <td>{{ item.drug_name if item.drug_name is defined else (item.drug.name if item.drug is defined and item.drug.name is defined else '') }}</td>
+                                                    <td>{{ item.dosage }}</td>
+                                                    <td>{{ item.frequency }}</td>
+                                                    <td>{{ item.duration }}</td>
+                                                    <td>{{ item.instructions }}</td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                    
+                                    {% if prescription.notes %}
+                                        <div class="mt-2">
+                                            <strong>Notes:</strong> {{ prescription.notes }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- New Prescription Modal -->
+<div class="modal fade" id="newPrescriptionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form action="{{ url_for('new_prescription', patient_id=patient.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">New Prescription</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Diagnosis</label>
+                        <input type="text" name="diagnosis" class="form-control">
+                    </div>
+                    
+                    <div id="prescriptionItems">
+                        <div class="prescription-item mb-3 p-3 border rounded">
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label">Drug</label>
+                                    <input type="text" name="drug_name[]" class="form-control" placeholder="e.g., Paracetamol" required>
+                                </div>
+                                <div class="col-md-3 mb-2">
+                                    <label class="form-label">Dosage</label>
+                                    <input type="text" name="dosage[]" class="form-control" placeholder="e.g., 650 mg" required>
+                                </div>
+                                <div class="col-md-3 mb-2">
+                                    <label class="form-label">Frequency</label>
+                                    <select name="frequency[]" class="form-select" required>
+                                        <option value="once daily">Once Daily</option>
+                                        <option value="twice daily">Twice Daily</option>
+                                        <option value="thrice daily">Thrice Daily</option>
+                                        <option value="four times daily">Four Times Daily</option>
+                                        <option value="as needed">As Needed</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label">Duration</label>
+                                    <input type="text" name="duration[]" class="form-control" placeholder="e.g., 5 days" required>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label">Instructions</label>
+                                    <input type="text" name="instructions[]" class="form-control" placeholder="e.g., Take after meals">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="addPrescriptionItem()">
+                        <i class="bi bi-plus"></i> Add Another Drug
+                    </button>
+                    
+                    <div class="mb-3 mt-3">
+                        <label class="form-label">Additional Notes</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Prescription</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Drug Modal -->
+<div class="modal fade" id="addDrugModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('new_drug') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="patient_id" value="{{ patient.id }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Drug</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Drug Name</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Generic Name</label>
+                        <input type="text" name="generic_name" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Drug Class</label>
+                        <input type="text" name="drug_class" class="form-control">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Form</label>
+                            <select name="form" class="form-select" required>
+                                <option value="tablet">Tablet</option>
+                                <option value="capsule">Capsule</option>
+                                <option value="syrup">Syrup</option>
+                                <option value="injection">Injection</option>
+                                <option value="cream">Cream</option>
+                                <option value="ointment">Ointment</option>
+                                <option value="drops">Drops</option>
+                                <option value="inhaler">Inhaler</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Strength</label>
+                            <input type="text" name="strength" class="form-control" placeholder="e.g., 500mg" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Drug</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addPrescriptionItem() {
+    const template = `
+        <div class="prescription-item mb-3 p-3 border rounded">
+            <div class="row">
+                <div class="col-md-6 mb-2">
+                    <label class="form-label">Drug</label>
+                    <input type="text" name="drug_name[]" class="form-control" placeholder="e.g., Paracetamol 650mg" required>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label class="form-label">Dosage</label>
+                    <input type="text" name="dosage[]" class="form-control" placeholder="e.g., 1 tablet" required>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label class="form-label">Frequency</label>
+                    <select name="frequency[]" class="form-select" required>
+                        <option value="once daily">Once Daily</option>
+                        <option value="twice daily">Twice Daily</option>
+                        <option value="thrice daily">Thrice Daily</option>
+                        <option value="four times daily">Four Times Daily</option>
+                        <option value="as needed">As Needed</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label">Duration</label>
+                    <input type="text" name="duration[]" class="form-control" placeholder="e.g., 5 days" required>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label">Instructions</label>
+                    <input type="text" name="instructions[]" class="form-control" placeholder="e.g., Take after meals">
+                </div>
+            </div>
+            <button type="button" class="btn btn-outline-danger btn-sm mt-2" onclick="this.closest('.prescription-item').remove()">
+                <i class="bi bi-trash"></i> Remove
+            </button>
+        </div>
+    `;
+    document.getElementById('prescriptionItems').insertAdjacentHTML('beforeend', template);
+}
+</script>
+{% endblock %}

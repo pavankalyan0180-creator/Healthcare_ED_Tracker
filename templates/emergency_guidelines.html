@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4 text-center">Emergency Department Guidelines, Rules, and Regulations</h2>
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">General Conduct</div>
+        <div class="card-body">
+            <ul>
+                <li>All staff must wear proper identification and maintain professional behavior at all times.</li>
+                <li>Patient privacy and confidentiality must be strictly observed.</li>
+                <li>Hand hygiene is mandatory before and after every patient contact.</li>
+            </ul>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">Triage and Patient Flow</div>
+        <div class="card-body">
+            <ul>
+                <li>All patients must be triaged within 10 minutes of arrival using the hospital triage protocol.</li>
+                <li>Critical patients receive immediate attention and stabilization.</li>
+                <li>Non-urgent cases are managed as per available resources and protocols.</li>
+            </ul>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-header bg-warning text-dark">Documentation</div>
+        <div class="card-body">
+            <ul>
+                <li>All patient encounters must be documented in the EMR immediately after care is provided.</li>
+                <li>Incident reports must be filed for all adverse events or near misses.</li>
+            </ul>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-header bg-danger text-white">Infection Control</div>
+        <div class="card-body">
+            <ul>
+                <li>Standard precautions must be followed for all patients.</li>
+                <li>Isolation protocols must be implemented for suspected infectious cases.</li>
+            </ul>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">Medication and Equipment</div>
+        <div class="card-body">
+            <ul>
+                <li>All medications must be double-checked before administration.</li>
+                <li>Equipment must be checked at the start of each shift and after every use.</li>
+            </ul>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-header bg-secondary text-white">Discharge and Transfer</div>
+        <div class="card-body">
+            <ul>
+                <li>Discharge instructions must be provided verbally and in writing.</li>
+                <li>Transfers to other departments require complete handover and documentation.</li>
+            </ul>
+        </div>
+    </div>
+    <div class="alert alert-info mt-4" role="alert">
+        For detailed clinical protocols, refer to the hospital's official protocol manual or contact the ED supervisor.
+    </div>
+</div>
+{% endblock %}

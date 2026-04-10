@@ -1,0 +1,114 @@
+# Session tracking and user metrics module
+
+import sqlite3
+from datetime import datetime, timedelta
+
+def get_db_connection():
+    conn = sqlite3.connect('ed.db')
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def log_user_login(username):
+    """Log a user login event"""
+    conn = get_db_connection()
+    try:
+        # Insert new session record
+        conn.execute('''INSERT INTO user_sessions 
+                       (username, login_time, is_active)
+                       VALUES (?, ?, ?)''',
+                    (username, datetime.now(), True))
+        conn.commit()
+    finally:
+        conn.close()
+
+def log_user_logout(username):
+    """Log a user logout event"""
+    conn = get_db_connection()
+    try:
+        # Update the most recent active session
+        conn.execute('''UPDATE user_sessions 
+                       SET logout_time = ?, is_active = ?
+                       WHERE username = ? AND is_active = ?
+                       AND logout_time IS NULL''',
+                    (datetime.now(), False, username, True))
+        conn.commit()
+    finally:
+        conn.close()
+
+def get_user_session(username):
+    """Get current session info for a user"""
+    conn = get_db_connection()
+    try:
+        # Get the most recent session
+        cur = conn.execute('''SELECT * FROM user_sessions 
+                            WHERE username = ?
+                            ORDER BY login_time DESC LIMIT 1''',
+                         (username,))
+        session = cur.fetchone()
+        
+        if not session:
+            return {'status': 'Inactive', 'last_login': None, 'last_logout': None}
+            
+        # Convert to dict
+        session_dict = dict(session)
+        
+        # If session is active and no logout time, user is Active
+        if session_dict['is_active'] and not session_dict['logout_time']:
+            status = 'Active'
+        else:
+            status = 'Inactive'
+            
+        return {
+            'status': status,
+            'last_login': session_dict['login_time'],
+            'last_logout': session_dict['logout_time']
+        }
+    finally:
+        conn.close()
+
+def get_user_work_summary(username):
+    """Calculate working hours, days and leaves for a user"""
+    conn = get_db_connection()
+    try:
+        # Get all sessions for today
+        today = datetime.now().date()
+        today_start = datetime.combine(today, datetime.min.time())
+        today_end = datetime.combine(today, datetime.max.time())
+        
+        cur = conn.execute('''SELECT * FROM user_sessions 
+                            WHERE username = ?
+                            AND login_time BETWEEN ? AND ?''',
+                         (username, today_start, today_end))
+        today_sessions = cur.fetchall()
+        
+        # Calculate total hours today
+        total_hours = 0
+        for session in today_sessions:
+            login_time = datetime.strptime(session['login_time'], '%Y-%m-%d %H:%M:%S')
+            if session['logout_time']:
+                logout_time = datetime.strptime(session['logout_time'], '%Y-%m-%d %H:%M:%S')
+            else:
+                # If no logout for active session, use current time
+                logout_time = datetime.now() if session['is_active'] else login_time
+                
+            duration = logout_time - login_time
+            total_hours += duration.total_seconds() / 3600  # Convert to hours
+            
+        # Get all unique days worked in last 30 days
+        thirty_days_ago = today - timedelta(days=30)
+        cur = conn.execute('''SELECT DISTINCT date(login_time) FROM user_sessions 
+                            WHERE username = ?
+                            AND login_time >= ?''',
+                         (username, thirty_days_ago))
+        working_days = len(cur.fetchall())
+        
+        # Calculate leaves (assuming 20 working days per month)
+        leaves = 20 - working_days if working_days < 20 else 0
+        
+        return {
+            'total_hours': round(total_hours, 1),
+            'working_days': working_days,
+            'leaves': leaves
+        }
+    finally:
+        conn.close()

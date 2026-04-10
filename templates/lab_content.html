@@ -1,0 +1,152 @@
+<!-- Lab Request Modal -->
+<div class="modal fade" id="newLabRequestModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">New Laboratory Test Request</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{{ url_for('services.request_lab', patient_id=p.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Test Name</label>
+                        <select name="test_name" class="form-select" required>
+                            <option value="">Select Test</option>
+                            <option value="CBC">Complete Blood Count (CBC)</option>
+                            <option value="CMP">Comprehensive Metabolic Panel (CMP)</option>
+                            <option value="TROPONIN">Cardiac Troponin</option>
+                            <option value="BNP">B-type Natriuretic Peptide (BNP)</option>
+                            <option value="DDIMER">D-dimer</option>
+                            <option value="ABG">Arterial Blood Gas (ABG)</option>
+                            <option value="ELECTROLYTES">Electrolytes</option>
+                            <option value="LFT">Liver Function Tests</option>
+                            <option value="RFT">Renal Function Tests</option>
+                            <option value="COAGULATION">Coagulation Profile</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Priority</label>
+                        <select name="priority" class="form-select" required>
+                            <option value="Routine">Routine</option>
+                            <option value="High">High</option>
+                            <option value="Urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Specimen Type</label>
+                        <select name="specimen" class="form-select" required>
+                            <option value="Blood">Blood</option>
+                            <option value="Urine">Urine</option>
+                            <option value="CSF">CSF</option>
+                            <option value="Swab">Swab</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Clinical Notes</label>
+                        <textarea name="clinical_notes" class="form-control" rows="3" placeholder="Enter any relevant clinical notes or special instructions"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-1"></i>Submit Request
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Lab Results Modal -->
+<div class="modal fade" id="labResultsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Laboratory Test Results</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="labResultsContent">
+                <!-- Results will be loaded dynamically -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Function to show lab results in modal
+    function showLabResults(requestId) {
+        fetch(`/api/lab_results/${requestId}`)
+            .then(response => response.json())
+            .then(data => {
+                const resultContent = document.getElementById('labResultsContent');
+                resultContent.innerHTML = `
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <h6 class="mb-3">Test Results:</h6>
+                                <pre class="bg-light p-3 rounded mb-0">${data.results || 'No results available yet'}</pre>
+                            </div>
+                            <div class="text-muted border-top pt-3 mt-3">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <i class="bi bi-person-badge me-1"></i>
+                                        Reported by: <strong>${data.reported_by || 'Not specified'}</strong>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <i class="bi bi-clock-history me-1"></i>
+                                        Completed: <strong>${data.completed_at ? new Date(data.completed_at).toLocaleString() : 'Pending'}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                const modal = new bootstrap.Modal(document.getElementById('labResultsModal'));
+                modal.show();
+            })
+            .catch(error => {
+                console.error('Error fetching lab results:', error);
+                alert('Error loading lab results. Please try again.');
+            });
+    }
+
+    // Function to cancel lab request
+    function cancelLabRequest(requestId) {
+        if (confirm('Are you sure you want to cancel this laboratory request?')) {
+            const csrf_token = document.querySelector('input[name="csrf_token"]').value;
+            
+            fetch(`/api/cancel_lab_request/${requestId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrf_token
+                }
+            })
+            .then(response => {
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    throw new Error('Failed to cancel request');
+                }
+            })
+            .catch(error => {
+                console.error('Error canceling request:', error);
+                alert('Failed to cancel request. Please try again.');
+            });
+        }
+    }
+</script>
+                        throw new Error('Failed to cancel request');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error canceling lab request:', error);
+                    alert('Error canceling the request. Please try again.');
+                });
+        }
+    }
+</script>

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}LAMA Document - {{ patient.name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <h3 class="mb-3">LAMA (Left Against Medical Advice) Document</h3>
+    <form method="post" action="{{ url_for('save_outcome_document', patient_id=patient.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="outcome_type" value="lama">
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Patient Name</label>
+                <input type="text" class="form-control" value="{{ patient.name }}" readonly>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Age</label>
+                <input type="text" class="form-control" value="{{ patient.age }}" readonly>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Gender</label>
+                <input type="text" class="form-control" value="{{ patient.gender }}" readonly>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">UHID</label>
+                <input type="text" class="form-control" value="{{ patient.uhid }}" readonly>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Admission Date</label>
+                <input type="datetime-local" class="form-control"name="admission_date" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Date & Time of LAMA <span class="text-danger">*</span></label>
+                <input type="datetime-local" class="form-control" name="lama_datetime" required>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Current Medical Condition <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="current_condition" rows="3" required 
+                    placeholder="Describe the patient's current medical status"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Reason for LAMA <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="lama_reason" rows="3" required 
+                    placeholder="Patient's stated reason for leaving"></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <label class="form-label">Risks Explained to Patient <span class="text-danger">*</span></label>
+                <div class="border rounded p-3">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="risks[]" value="death">
+                                <label class="form-check-label">Risk of Death</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="risks[]" value="disability">
+                                <label class="form-check-label">Permanent Disability</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="risks[]" value="infection">
+                                <label class="form-check-label">Worsening Infection</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="risks[]" value="complications">
+                                <label class="form-check-label">Medical Complications</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="risks[]" value="readmission">
+                                <label class="form-check-label">Need for Readmission</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="risks[]" value="other">
+                                <label class="form-check-label">Other Risks</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Alternative Treatment Options Offered</label>
+                <textarea class="form-control" name="alternatives_offered" rows="3" 
+                    placeholder="List alternative treatments discussed with patient"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Patient's Response to Alternatives</label>
+                <textarea class="form-control" name="response_to_alternatives" rows="3"></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Person Taking Responsibility <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="responsible_person" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Relationship to Patient <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="relationship" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Contact Number <span class="text-danger">*</span></label>
+                <input type="tel" class="form-control" name="contact_number" required>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Attending Doctor <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="doctor_name" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">HOD/Supervisor Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="hod_name" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Witness Name</label>
+                <input type="text" class="form-control" name="witness_name">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Patient Understanding</label>
+                <select class="form-control" name="patient_understanding">
+                    <option value="clear">Clear Understanding</option>
+                    <option value="partial">Partial Understanding</option>
+                    <option value="unclear">Unclear Understanding</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="acknowledgement" required>
+                <label class="form-check-label text-danger">
+                    I acknowledge that I am leaving the hospital against medical advice and fully understand 
+                    the risks involved as explained to me. I release the hospital and its staff from any 
+                    liability arising from my decision to leave.
+                </label>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 justify-content-center mt-4">
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-save me-2"></i>Save LAMA Form
+            </button>
+            <button type="button" class="btn btn-info" onclick="window.print()">
+                <i class="bi bi-printer me-2"></i>Print LAMA Form
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

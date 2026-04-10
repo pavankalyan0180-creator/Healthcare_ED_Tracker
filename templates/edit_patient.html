@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Edit Patient{% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">
+            <i class="bi bi-pencil-square text-primary me-2"></i>
+            Edit Patient
+        </h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('patient_profile', patient_id=p.id) }}">Patient Profile</a></li>
+                <li class="breadcrumb-item active">Edit</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <form method="post" class="needs-validation" novalidate>
+                {# Remove visible CSRF token from form #}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ p.name }}" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Age</label>
+                        <input type="number" class="form-control" name="age" value="{{ p.age }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Gender</label>
+                        <select class="form-select" name="gender">
+                            <option value="Male" {% if p.gender=='Male' %}selected{% endif %}>Male</option>
+                            <option value="Female" {% if p.gender=='Female' %}selected{% endif %}>Female</option>
+                            <option value="Other" {% if p.gender=='Other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Marital Status</label>
+                        <select class="form-select" name="marital_status">
+                            <option value="" {% if not p.marital_status %}selected{% endif %}>Select</option>
+                            <option value="Single" {% if p.marital_status=='Single' %}selected{% endif %}>Single</option>
+                            <option value="Married" {% if p.marital_status=='Married' %}selected{% endif %}>Married</option>
+                            <option value="Divorced" {% if p.marital_status=='Divorced' %}selected{% endif %}>Divorced</option>
+                            <option value="Widowed" {% if p.marital_status=='Widowed' %}selected{% endif %}>Widowed</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Nationality</label>
+                        <input type="text" class="form-control" name="nationality" value="{{ p.nationality }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Religion</label>
+                        <select class="form-select" name="religion">
+                            <option value="">Select</option>
+                            <option value="Hindu" {% if p.religion=='Hindu' %}selected{% endif %}>Hindu</option>
+                            <option value="Muslim" {% if p.religion=='Muslim' %}selected{% endif %}>Muslim</option>
+                            <option value="Christian" {% if p.religion=='Christian' %}selected{% endif %}>Christian</option>
+                            <option value="Sikh" {% if p.religion=='Sikh' %}selected{% endif %}>Sikh</option>
+                            <option value="Other" {% if p.religion=='Other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Address</label>
+                        <input type="text" class="form-control" name="address" value="{{ p.address }}">
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Phone</label>
+                        <input type="text" class="form-control" name="phone" value="{{ p.phone }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Occupation</label>
+                        <input type="text" class="form-control" name="occupation" value="{{ p.occupation }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Workplace</label>
+                        <input type="text" class="form-control" name="workplace" value="{{ p.workplace }}">
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Smoking</label>
+                        <select class="form-select" name="smoking">
+                            <option value="">Select</option>
+                            <option value="No" {% if p.smoking=='No' %}selected{% endif %}>No</option>
+                            <option value="Yes" {% if p.smoking=='Yes' %}selected{% endif %}>Yes</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Alcohol</label>
+                        <select class="form-select" name="alcohol">
+                            <option value="">Select</option>
+                            <option value="No" {% if p.alcohol=='No' %}selected{% endif %}>No</option>
+                            <option value="Yes" {% if p.alcohol=='Yes' %}selected{% endif %}>Yes</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Medical History</label>
+                        <input type="text" class="form-control" name="medical_history" value="{{ p.medical_history }}">
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Family History</label>
+                        <input type="text" class="form-control" name="family_history" value="{{ p.family_history }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Chief Complaints</label>
+                        <input type="text" class="form-control" name="chief_complaints" value="{{ p.chief_complaints }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Blood Group</label>
+                        <select class="form-select" name="blood_group">
+                            <option value="">Select</option>
+                            <option value="A+" {% if p.blood_group=='A+' %}selected{% endif %}>A+</option>
+                            <option value="A-" {% if p.blood_group=='A-' %}selected{% endif %}>A-</option>
+                            <option value="B+" {% if p.blood_group=='B+' %}selected{% endif %}>B+</option>
+                            <option value="B-" {% if p.blood_group=='B-' %}selected{% endif %}>B-</option>
+                            <option value="AB+" {% if p.blood_group=='AB+' %}selected{% endif %}>AB+</option>
+                            <option value="AB-" {% if p.blood_group=='AB-' %}selected{% endif %}>AB-</option>
+                            <option value="O+" {% if p.blood_group=='O+' %}selected{% endif %}>O+</option>
+                            <option value="O-" {% if p.blood_group=='O-' %}selected{% endif %}>O-</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Arrival Mode</label>
+                        <select class="form-select" name="arrival_mode">
+                            <option value="">Select</option>
+                            <option value="Walk-in" {% if p.arrival_mode=='Walk-in' %}selected{% endif %}>Walk-in</option>
+                            <option value="Ambulance" {% if p.arrival_mode=='Ambulance' %}selected{% endif %}>Ambulance</option>
+                            <option value="Referred" {% if p.arrival_mode=='Referred' %}selected{% endif %}>Referred</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Referring Doctor</label>
+                        <input type="text" class="form-control" name="referring_doctor" value="{{ p.referring_doctor }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Reason</label>
+                        <input type="text" class="form-control" name="reason" value="{{ p.reason }}">
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Family Details</label>
+                        <input type="text" class="form-control" name="family_details" value="{{ p.family_details }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Department</label>
+                        <select class="form-select" name="department">
+                            <option value="Emergency" selected>Emergency</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Doctor Assigned</label>
+                        <input type="text" class="form-control" name="doctor_assigned" value="{{ p.doctor_assigned }}">
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Triage Status</label>
+                        <select class="form-select" name="status_color">
+                            <option value="red" {% if p.status_color=='red' %}selected{% endif %}>Red</option>
+                            <option value="orange" {% if p.status_color=='orange' %}selected{% endif %}>Orange</option>
+                            <option value="blue" {% if p.status_color=='blue' %}selected{% endif %}>Blue</option>
+                            <option value="green" {% if p.status_color=='green' %}selected{% endif %}>Green</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a href="{{ url_for('patient_profile', patient_id=p.id) }}" class="btn btn-secondary ms-2">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

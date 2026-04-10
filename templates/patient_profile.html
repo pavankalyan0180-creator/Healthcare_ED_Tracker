@@ -1,0 +1,1435 @@
+{% extends "base.html" %}
+
+{% block title %}{{ p.name }} - Patient Profile{% endblock %}
+
+{% block content %}
+<style>
+    .blink-outcome {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        top: 20px;
+        z-index: 1000;
+        font-size: 1.5rem;
+        font-weight: bold;
+        padding: 8px 24px;
+        border-radius: 8px;
+        animation: blink 1s steps(2, start) infinite;
+    }
+    @keyframes blink {
+        to { visibility: hidden; }
+    }
+    .outcome-discharged { background: #d1e7dd; color: #198754; border: 2px solid #198754; }
+    .outcome-dead { background: #f8d7da; color: #dc3545; border: 2px solid #dc3545; }
+    .outcome-lama { background: #fff3cd; color: #856404; border: 2px solid #856404; }
+    .outcome-referred { background: #cff4fc; color: #0dcaf0; border: 2px solid #0dcaf0; }
+</style>
+{% if p.outcome %}
+    <div class="blink-outcome outcome-{{ p.outcome }}">
+        {% if p.outcome == 'discharged' %}Discharged{% elif p.outcome == 'dead' %}Dead{% elif p.outcome == 'lama' %}LAMA{% elif p.outcome == 'referred' %}Referred{% else %}{{ p.outcome|title }}{% endif %}
+        {% if p.outcome_date %}<span style="font-size:1rem; font-weight:normal;">({{ p.outcome_date.strftime('%d %b %Y %H:%M') }})</span>{% endif %}
+    </div>
+{% endif %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h4><i class="bi bi-person-vcard-fill text-primary me-2"></i>Patient Profile</h4>
+        <a class="btn btn-outline-info btn-sm" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+    </div>
+    <ul class="nav nav-tabs mb-3" id="profileTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile" type="button" role="tab">Patient Overview</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="vitals-tab" data-bs-toggle="tab" data-bs-target="#vitals" type="button" role="tab">Vitals</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="lab-tab" data-bs-toggle="tab" data-bs-target="#lab" type="button" role="tab">Laboratory</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="radiology-tab" data-bs-toggle="tab" data-bs-target="#radiology" type="button" role="tab">Radiology</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="diagnosis-tab" data-bs-toggle="tab" data-bs-target="#diagnosis" type="button" role="tab">Diagnosis</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="notes-tab" data-bs-toggle="tab" data-bs-target="#notes" type="button" role="tab">Clinical Notes</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="docs-tab" data-bs-toggle="tab" data-bs-target="#docs" type="button" role="tab">Documentation</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="prescriptions-tab" data-bs-toggle="tab" data-bs-target="#prescriptions" type="button" role="tab">Medications</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="meta-tab" data-bs-toggle="tab" data-bs-target="#meta" type="button" role="tab">Patient Meta</button>
+        </li>
+    </ul>
+    <div class="tab-content" id="profileTabContent">
+        <!-- Laboratory Tab Content -->
+        <div class="tab-pane fade" id="lab" role="tabpanel">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="info-icon bg-info bg-opacity-10 me-3">
+                            <i class="bi bi-flask text-info"></i>
+                        </div>
+                        <h5 class="mb-0">Laboratory</h5>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Laboratory Request Form (like Radiology) -->
+                    <form method="post" action="{{ url_for('services.request_lab', patient_id=p.id) }}" class="mb-4">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Test Name</label>
+                                <select name="test_name" class="form-select" required>
+                                    <option value="">Select Test</option>
+                                    <option value="CBC">Complete Blood Count (CBC)</option>
+                                    <option value="CMP">Comprehensive Metabolic Panel (CMP)</option>
+                                    <option value="TROPONIN">Cardiac Troponin</option>
+                                    <option value="BNP">B-type Natriuretic Peptide (BNP)</option>
+                                    <option value="DDIMER">D-dimer</option>
+                                    <option value="ABG">Arterial Blood Gas (ABG)</option>
+                                    <option value="ELECTROLYTES">Electrolytes</option>
+                                    <option value="LFT">Liver Function Tests</option>
+                                    <option value="RFT">Renal Function Tests</option>
+                                    <option value="COAGULATION">Coagulation Profile</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Specimen Type</label>
+                                <select name="specimen" class="form-select" required>
+                                    <option value="Blood">Blood</option>
+                                    <option value="Urine">Urine</option>
+                                    <option value="CSF">CSF</option>
+                                    <option value="Swab">Swab</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Priority</label>
+                                <select name="priority" class="form-select" required>
+                                    <option value="Routine">Routine</option>
+                                    <option value="High">High</option>
+                                    <option value="Urgent">Urgent</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Clinical Notes</label>
+                                <textarea name="clinical_notes" class="form-control" rows="2"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-plus-circle me-2"></i>Request Lab Test
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    <!-- Laboratory Requests Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Test Name</th>
+                                    <th>Specimen</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Results</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for request in p.lab_requests|sort(attribute='requested_at', reverse=true) %}
+                                <tr>
+                                    <td>{{ request.requested_at.strftime('%d %b %Y %H:%M') }}</td>
+                                    <td>{{ request.test_name }}</td>
+                                    <td>{{ request.specimen }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if request.priority == 'Urgent' else 'warning' if request.priority == 'High' else 'info' }}">
+                                            {{ request.priority }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if request.status == 'Completed' else 'warning' if request.status == 'In Progress' else 'secondary' }}">
+                                            {{ request.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if request.results %}
+                                            <button class="btn btn-sm btn-outline-info" onclick="showLabResults('{{ request.id }}')">
+                                                <i class="bi bi-file-earmark-text me-1"></i>View Results
+                                            </button>
+                                        {% else %}
+                                            {% if request.status == 'In Progress' %}
+                                                <span class="badge bg-warning">Processing</span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if request.status == 'Pending' %}
+                                            <button class="btn btn-sm btn-danger" onclick="cancelLabRequest('{{ request.id }}')">
+                                                Cancel
+                                            </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center">No laboratory requests found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade show active" id="profile" role="tabpanel">
+            <div class="card p-3 mb-3">
+                <h5>{{ p.name }} <small class="text-muted">#{{ p.id }}</small></h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div><strong>UHID:</strong> {{ p.uhid or '-' }}</div>
+                        <div><strong>Age:</strong> {{ p.age or '-' }}</div>
+                        <div><strong>Gender:</strong> {{ p.gender or '-' }}</div>
+                        <div><strong>Marital Status:</strong> {{ p.marital_status or '-' }}</div>
+                        <div><strong>Nationality:</strong> {{ p.nationality or '-' }}</div>
+                        <div><strong>Religion:</strong> {{ p.religion or '-' }}</div>
+                        <div><strong>Address:</strong> {{ p.address or '-' }}</div>
+                        <div><strong>Phone:</strong> {{ p.phone or '-' }}</div>
+                        <div><strong>Occupation:</strong> {{ p.occupation or '-' }}</div>
+                        <div><strong>Workplace:</strong> {{ p.workplace or '-' }}</div>
+                        <div><strong>Smoking:</strong> {{ p.smoking or '-' }}</div>
+                        <div><strong>Alcohol:</strong> {{ p.alcohol or '-' }}</div>
+                        <div><strong>Medical History:</strong> {{ p.medical_history or '-' }}</div>
+                        <div><strong>Family History:</strong> {{ p.family_history or '-' }}</div>
+                        <div><strong>Chief Complaints:</strong> {{ p.chief_complaints or '-' }}</div>
+                        <div class="status-section mb-3">
+                            <strong>Status:</strong> 
+                            <div class="d-flex align-items-center mt-2">
+                                {% if p.status_color == 'green' %}
+                                    <span class="badge bg-success fs-6"><i class="bi bi-check-circle me-2"></i>Stable</span>
+                                {% else %}
+                                    {% if p.status_color == 'red' %}
+                                        <span class="badge bg-danger fs-6"><i class="bi bi-exclamation-triangle me-2"></i>Critical</span>
+                                    {% else %}
+                                        {% if p.status_color == 'orange' %}
+                                            <span class="badge bg-warning text-dark fs-6"><i class="bi bi-exclamation-circle me-2"></i>Urgent</span>
+                                        {% else %}
+                                            {% if p.status_color == 'blue' %}
+                                                <span class="badge bg-primary fs-6"><i class="bi bi-shield-check me-2"></i>Observational</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary fs-6"><i class="bi bi-question-circle me-2"></i>Unknown</span>
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Blood Group:</strong> {{ p.blood_group or '-' }}</div>
+                        <div><strong>Arrival Mode:</strong> {{ p.arrival_mode or '-' }}</div>
+                        <div><strong>Referring Doctor:</strong> {{ p.referring_doctor or '-' }}</div>
+                        <div><strong>Reason for Admission:</strong> {{ p.reason or '-' }}</div>
+                        <div><strong>Department:</strong> {{ p.department or '-' }}</div>
+                        <div><strong>Assigned Doctor:</strong> {{ p.doctor_assigned or 'Not assigned' }}</div>
+                        <div><strong>Bed Assignment:</strong> {% if p.bed %}{{ p.bed.bed_number }} <span class="badge bg-{{ p.bed.color_zone }} ms-2">{{ p.bed.color_zone|capitalize }}</span>{% else %}<span class="badge bg-warning">No bed assigned</span>{% endif %}</div>
+                        <div><strong>Family/Emergency Contact:</strong> {{ p.family_details or '-' }}</div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <a href="{{ url_for('edit_patient', patient_id=p.id) }}" class="btn btn-outline-primary btn-sm me-2"><i class="bi bi-pencil-square"></i> Edit</a>
+                </div>
+                <hr>
+                <!-- Status Change Form -->
+                <form method="post" action="{{ url_for('update_color', patient_id=p.id) }}" class="mb-3">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title mb-3"><i class="bi bi-palette me-2"></i>Update Patient Status</h6>
+                            <div class="mb-3">
+                                <label class="form-label">Select New Status:</label>
+                                <select class="form-select" name="color">
+                                    <option value="red" {% if p.status_color=='red' %}selected{% endif %}>
+                                        <i class="bi bi-exclamation-triangle"></i> Red (Critical)
+                                    </option>
+                                    <option value="orange" {% if p.status_color=='orange' %}selected{% endif %}>
+                                        <i class="bi bi-exclamation-circle"></i> Orange (Urgent)
+                                    </option>
+                                    <option value="blue" {% if p.status_color=='blue' %}selected{% endif %}>
+                                        <i class="bi bi-shield-check"></i> Blue (Observational)
+                                    </option>
+                                    <option value="green" {% if p.status_color=='green' %}selected{% endif %}>
+                                        <i class="bi bi-check-circle"></i> Green (Stable)
+                                    </option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check2-circle me-2"></i>Update Status
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                <hr>
+                <!-- Outcome Form -->
+                <form method="post" action="{{ url_for('set_outcome', patient_id=p.id) }}" class="mb-2 d-flex align-items-end gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="flex-grow-1">
+                        <label>Outcome</label>
+                        <select class="form-control mb-2" name="outcome" id="outcome-select">
+                            <option value="">-- Select Outcome --</option>
+                            <option value="discharged">Discharged</option>
+                            <option value="dead">Dead</option>
+                            <option value="referred">Referred to other hospital</option>
+                            <option value="lama">LAMA (Left against medical advice)</option>
+                        </select>
+                        <label class="form-label">Discharge/Outcome Date & Time</label>
+                        <input type="datetime-local" class="form-control mb-4" name="outcome_datetime">
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-danger">Set outcome</button>
+                            <button type="button" class="btn btn-primary" onclick="openOutcomeDocument('{{ p.id }}')">Generate Outcome Document</button>
+                        </div>
+                    </div>
+                </form>
+                <script>
+                function openOutcomeDocument(patientId) {
+                    var outcome = document.getElementById('outcome-select').value;
+                    if (!outcome) {
+                        alert('Please select an outcome category first.');
+                        return;
+                    }
+                    var url = '{{ url_for("generate_outcome_document", patient_id=0) }}'.replace('0', patientId) + '?outcome=' + outcome;
+                    window.open(url, '_blank');
+                }
+                </script>
+                
+                <!-- Transfer section removed as per request -->
+            </div>
+        </div>
+        <div class="tab-pane fade" id="vitals" role="tabpanel">
+            <!-- Vitals Section -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <div class="info-icon bg-danger bg-opacity-10 me-3">
+                                <i class="bi bi-heart-pulse text-danger"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-0">Patient Vitals</h5>
+                                {% if p.last_vitals_update %}
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock me-1"></i>
+                                        Last updated: {{ p.last_vitals_update.strftime('%d %b %Y %H:%M') }}
+                                    </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="checkVitals()">
+                            <i class="bi bi-check-circle me-1"></i>
+                            Verify Vitals
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Show latest vitals summary above the form -->
+                    <div class="mb-3">
+                        <h6 class="mb-2">Latest Vitals</h6>
+                        <ul class="list-group">
+                            <li class="list-group-item"><strong>Temperature:</strong> {{ p.temperature if p.temperature is not none else '-' }} °C</li>
+                            <li class="list-group-item"><strong>Pulse Rate:</strong> {{ p.pulse_rate if p.pulse_rate is not none else '-' }} bpm</li>
+                            <li class="list-group-item"><strong>Blood Pressure:</strong> {{ p.blood_pressure or '-' }} mmHg</li>
+                            <li class="list-group-item"><strong>Respiratory Rate:</strong> {{ p.respiratory_rate if p.respiratory_rate is not none else '-' }} bpm</li>
+                            <li class="list-group-item"><strong>SpO2:</strong> {{ p.oxygen_saturation if p.oxygen_saturation is not none else '-' }} %</li>
+                            <li class="list-group-item"><strong>Consciousness:</strong> {{ p.consciousness or '-' }}</li>
+                            {% if p.last_vitals_update %}
+                                <li class="list-group-item"><small class="text-muted">Last updated: {{ p.last_vitals_update.strftime('%d %b %Y %H:%M') }}</small></li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    <!-- Vitals update form -->
+                    <form method="post" action="{{ url_for('update_vitals', patient_id=p.id) }}" class="needs-validation" novalidate id="vitalsForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row g-3">
+                            <!-- ...existing form fields for vitals... -->
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="vital-card bg-light rounded p-3 h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="bi bi-thermometer-half text-warning me-2"></i>
+                                        <label for="temperature" class="form-label mb-0">Temp</label>
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="number" step="0.1" class="form-control" id="temperature" name="temperature" value="{{ '%.1f'|format(p.temperature) if p.temperature else '' }}" placeholder="36.5">
+                                        <span class="input-group-text">°C</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="vital-card bg-light rounded p-3 h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="bi bi-activity text-primary me-2"></i>
+                                        <label for="pulse_rate" class="form-label mb-0">Pulse</label>
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="pulse_rate" name="pulse_rate" value="{{ p.pulse_rate or '' }}" placeholder="72">
+                                        <span class="input-group-text">bpm</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="vital-card bg-light rounded p-3 h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="bi bi-heart text-danger me-2"></i>
+                                        <label for="blood_pressure" class="form-label mb-0">BP</label>
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="blood_pressure" name="blood_pressure" value="{{ p.blood_pressure or '' }}" placeholder="120/80">
+                                        <span class="input-group-text">mmHg</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="vital-card bg-light rounded p-3 h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="bi bi-lungs text-info me-2"></i>
+                                        <label for="respiratory_rate" class="form-label mb-0">Resp</label>
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="respiratory_rate" name="respiratory_rate" value="{{ p.respiratory_rate or '' }}" placeholder="16">
+                                        <span class="input-group-text">bpm</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="vital-card bg-light rounded p-3 h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="bi bi-droplet text-primary me-2"></i>
+                                        <label for="oxygen_saturation" class="form-label mb-0">SpO2</label>
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="oxygen_saturation" name="oxygen_saturation" value="{{ p.oxygen_saturation or '' }}" placeholder="98">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="vital-card bg-light rounded p-3 h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="bi bi-person-check text-success me-2"></i>
+                                        <label for="consciousness" class="form-label mb-0">AVPU</label>
+                                    </div>
+                                    <select class="form-select" id="consciousness" name="consciousness">
+                                        <option value="" {% if not p.consciousness %}selected{% endif %}>Select...</option>
+                                        <option value="Alert" {% if p.consciousness == 'Alert' %}selected{% endif %}>Alert</option>
+                                        <option value="Voice" {% if p.consciousness == 'Voice' %}selected{% endif %}>Voice</option>
+                                        <option value="Pain" {% if p.consciousness == 'Pain' %}selected{% endif %}>Pain</option>
+                                        <option value="Unresponsive" {% if p.consciousness == 'Unresponsive' %}selected{% endif %}>Unresponsive</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save me-2"></i>
+                                Update Vitals
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+        <div class="tab-pane fade" id="diagnosis" role="tabpanel">
+            <!-- Diagnosis Section -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="info-icon bg-info bg-opacity-10 me-3">
+                            <i class="bi bi-clipboard2-check text-info"></i>
+                        </div>
+                        <h5 class="mb-0">Diagnosis</h5>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{{ url_for('update_diagnosis', patient_id=p.id) }}" class="mb-4" autocomplete="off">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label class="form-label">Diagnosis</label>
+                                <textarea class="form-control" name="diagnosis" rows="2" placeholder="Enter diagnosis">{{ p.diagnosis or '' }}</textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Diagnostic Notes</label>
+                                <textarea class="form-control" name="notes" rows="3" placeholder="Additional diagnostic notes">{{ p.diagnosis_notes or p.notes or '' }}</textarea>
+                            </div>
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <small class="text-muted">
+                                            {% if p.diagnosis_date %}
+                                            Last updated: {{ p.diagnosis_date|humanize }}
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-plus-lg me-1"></i>
+                                        Update Diagnosis
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                    <hr>
+                    <!-- Diagnosis History -->
+                    <div class="diagnosis-history">
+                        <h6 class="mb-3">Diagnosis History</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Diagnosis</th>
+                                        <th>Diagnostic Notes</th>
+                                        <th>Updated By</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if p.diagnoses and p.diagnoses|length > 0 %}
+                                        {% for diag in p.diagnoses|sort(attribute='date', reverse=true) %}
+                                            <tr>
+                                                <td><small class="text-muted">{{ diag.date.strftime('%d %b %Y %H:%M') }}</small></td>
+                                                <td>{{ diag.text }}</td>
+                                                <td>{{ diag.notes }}</td>
+                                                <td><small>{{ diag.updated_by or 'System' }}</small></td>
+                                            </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-3">No previous diagnoses recorded</td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="notes" role="tabpanel">
+            <!-- Clinical Notes -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <div class="info-icon bg-success bg-opacity-10 me-3">
+                                <i class="bi bi-journal-medical text-success"></i>
+                            </div>
+                            <h5 class="mb-0">Clinical Notes</h5>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <!-- Add Note Form -->
+                    <form method="post" action="{{ url_for('add_note', patient_id=p.id) }}" class="mb-4">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="form-label">Staff Role</label>
+                                        <select name="author_role" class="form-select" required>
+                                            <option value="">Select Role</option>
+                                            <option value="HOD">HOD</option>
+                                            <option value="Specialist">Specialist</option>
+                                            <option value="EMO">EMO</option>
+                                            <option value="Nurse">Nurse</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Staff Name</label>
+                                        <input type="text" 
+                                               class="form-control" 
+                                               name="author_name" 
+                                               placeholder="Enter your name"
+                                               required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Note Type</label>
+                                        <select name="note_type" class="form-select" required>
+                                            <option value="Progress">Progress Note</option>
+                                            <option value="Observation">Observation</option>
+                                            <option value="Treatment">Treatment Note</option>
+                                            <option value="Procedure">Procedure Note</option>
+                                            <option value="Consultation">Consultation</option>
+                                            <option value="Handoff">Handoff Note</option>
+                                            <option value="Emergency">Emergency Note</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Priority</label>
+                                        <select name="priority" class="form-select">
+                                            <option value="Normal">Normal</option>
+                                            <option value="Important">Important</option>
+                                            <option value="Urgent">Urgent</option>
+                                            <option value="Critical">Critical</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Clinical Note</label>
+                                        <textarea class="form-control" 
+                                                  name="content" 
+                                                  rows="3"
+                                                  placeholder="Enter detailed clinical note..."
+                                                  required></textarea>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="d-flex justify-content-end">
+                                            <button class="btn btn-primary" type="submit">
+                                                <i class="bi bi-plus-lg me-2"></i>
+                                                Add Clinical Note
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Notes List -->
+                    <div class="notes-timeline">
+                        {% for n in p.notes|sort(attribute='timestamp',reverse=true) %}
+                            <div class="note-item mb-3">
+                                <div class="d-flex">
+                                    <div class="me-3">
+                                        <i class="bi bi-person-badge fs-4 text-primary"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0">
+                                                {{ n.author_role }}
+                                                {% if n.author_name %}
+                                                    <span class="text-muted">• {{ n.author_name }}</span>
+                                                {% endif %}
+                                            </h6>
+                                            <div>
+                                                <small class="text-muted me-3">
+                                                    <i class="bi bi-clock me-1"></i>
+                                                    {{ n.timestamp.strftime('%d %b %Y %H:%M') }}
+                                                </small>
+                                                {% if n.note_type %}
+                                                    <span class="badge bg-info me-2">{{ n.note_type }}</span>
+                                                {% endif %}
+                                                {% if n.priority %}
+                                                    <span class="badge bg-{{ 'danger' if n.priority == 'Critical' else 'warning' if n.priority == 'Urgent' else 'success' }}">{{ n.priority }}</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <p class="mb-0 mt-2">{{ n.content }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="text-center text-muted py-4">
+                                <i class="bi bi-journal-x display-4 mb-3 d-block"></i>
+                                <p class="mb-0">No clinical notes recorded yet.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="docs" role="tabpanel">
+            <!-- Documentation, Lab Reports & Documents -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <div class="info-icon bg-info bg-opacity-10 me-3">
+                                <i class="bi bi-file-earmark-medical text-info"></i>
+                            </div>
+                            <h5 class="mb-0">Lab Reports & Documents</h5>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <!-- Upload Form -->
+              <form method="post" 
+                  action="{{ url_for('upload_lab', patient_id=p.id) }}" 
+                  enctype="multipart/form-data"
+                  class="mb-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="upload-area p-4 rounded border border-primary border-2 border-dashed text-center">
+                                            <i class="bi bi-cloud-arrow-up display-4 text-primary mb-2 d-block"></i>
+                                            <div class="mb-3">
+                                                <input type="file" 
+                                                       name="lab_file" 
+                                                       class="form-control"
+                                                       id="lab_file"
+                                                       required>
+                                            </div>
+                                            <small class="text-muted d-block">
+                                                <i class="bi bi-info-circle me-1"></i>
+                                                Supported formats: PDF, JPG, PNG (Max: 10MB)
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">Document Type</label>
+                                            <select name="doc_type" class="form-select" required>
+                                                <option value="">Select Document Type</option>
+                                                <option value="Lab Report">Lab Report</option>
+                                                <option value="Imaging">Imaging (X-ray, CT, MRI)</option>
+                                                <option value="ECG">ECG</option>
+                                                <option value="Consent">Consent Form</option>
+                                                <option value="Referral">Referral Letter</option>
+                                                <option value="Prescription">Prescription</option>
+                                                <option value="Other">Other</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Description</label>
+                                            <input type="text"
+                                                   name="note" 
+                                                   class="form-control" 
+                                                   placeholder="e.g., CBC Report, Chest X-ray"
+                                                   required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Tags (Optional)</label>
+                                            <input type="text"
+                                                   name="tags" 
+                                                   class="form-control" 
+                                                   placeholder="e.g., urgent, followup">
+                                        </div>
+                                        <div class="d-grid">
+                                            <button class="btn btn-primary" type="submit">
+                                                <i class="bi bi-cloud-upload me-2"></i>
+                                                Upload Document
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Documents Timeline (replaces table with a timeline-style list) -->
+                    <div class="documents-timeline">
+                        {% for r in p.labs|sort(attribute='uploaded_at', reverse=true) %}
+                            <div class="note-item mb-3">
+                                <div class="d-flex">
+                                    <div class="me-3">
+                                        {# Icon can be adjusted per type later. Keep generic medical file icon for now. #}
+                                        <i class="bi bi-file-earmark-medical fs-3 text-primary"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <div>
+                                                    <strong class="me-2">{{ r.doc_type or 'Not specified' }}</strong>
+                                                    <small class="text-muted">{{ r.filename }}</small>
+                                                </div>
+                                                {% if r.note %}
+                                                    <div class="mt-2">{{ r.note }}</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="text-end">
+                                                <small class="text-muted d-block">
+                                                    <i class="bi bi-clock me-1"></i>
+                                                    {{ r.uploaded_at.strftime('%d %b %Y %H:%M') }}
+                                                </small>
+                                                <a href="{{ url_for('uploaded_file', filename=r.filename) }}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                                                    <i class="bi bi-eye me-1"></i>View
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="text-center py-4 text-muted">
+                                <i class="bi bi-folder-x display-4 mb-3 d-block"></i>
+                                <p class="mb-0">No lab reports or documents uploaded yet.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="prescriptions" role="tabpanel">
+            <div class="card p-3 mb-3">
+                <h5>Prescriptions</h5>
+                <a href="{{ url_for('patient_prescriptions', patient_id=p.id) }}" class="btn btn-outline-primary mb-2">Manage Prescriptions</a>
+                {% if p.prescriptions and p.prescriptions|length > 0 %}
+                    <div class="mt-3">
+                        <h6 class="mb-2">Current Medications</h6>
+                        <ul class="list-group">
+                            {% for prescription in p.prescriptions|sort(attribute='prescribed_at', reverse=true) %}
+                                {% for item in prescription.items %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span>{{ item.drug_name if item.drug_name is defined else (item.drug.name if item.drug is defined and item.drug.name is defined else '') }}</span>
+                                        <span class="text-muted">
+                                            {{ item.dosage }} | {{ item.frequency }} | {{ item.duration }}
+                                            {% if prescription.status %}
+                                                {% set status_color_map = {'active':'success','completed':'primary','stopped':'danger','pending':'warning'} %}
+                                                | <span class="badge bg-{{ status_color_map.get(prescription.status|lower, 'secondary') }}">{{ prescription.status|capitalize }}</span>
+                                            {% endif %}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% else %}
+                    <div class="text-muted">No medications prescribed yet.</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="tab-pane fade" id="laboratory" role="tabpanel">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="info-icon bg-info bg-opacity-10 me-3">
+                            <i class="bi bi-flask text-info"></i>
+                        </div>
+                        <h5 class="mb-0">Laboratory Tests</h5>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Lab Test Request Form -->
+                    <form method="post" action="{{ url_for('services.request_lab', patient_id=p.id) }}" class="mb-4">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Test Category</label>
+                                <select name="test_category" class="form-select" required id="testCategory">
+                                    <option value="">Select Category</option>
+                                    <option value="biochemistry">Biochemistry</option>
+                                    <option value="microbiology">Microbiology</option>
+                                    <option value="pathology">Pathology</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Test Name</label>
+                                <select name="test_name" class="form-select" required id="testName">
+                                    <option value="">Select Test</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Priority</label>
+                                <select name="priority" class="form-select" required>
+                                    <option value="routine">Routine</option>
+                                    <option value="urgent">Urgent</option>
+                                    <option value="stat">STAT</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Specimen Type</label>
+                                <input type="text" name="specimen" class="form-control" value="Blood" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Clinical Notes</label>
+                                <textarea name="clinical_notes" class="form-control" rows="2"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-plus-circle me-2"></i>Request Lab Test
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Lab Tests History -->
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Test</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Results</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for test in p.lab_requests|sort(attribute='requested_at', reverse=true) %}
+                                <tr>
+                                    <td>{{ test.requested_at.strftime('%d %b %Y %H:%M') }}</td>
+                                    <td>{{ test.test_name }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if test.priority == 'stat' else 'warning' if test.priority == 'urgent' else 'info' }}">
+                                            {{ test.priority }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if test.status == 'Completed' else 'warning' }}">
+                                            {{ test.status }}
+                                        </span>
+                                    </td>
+                                    <td>{{ test.results or '-' }}</td>
+                                    <td>
+                                        {% if test.status == 'Pending' %}
+                                            <button class="btn btn-sm btn-info check-status" data-request-id="{{ test.id }}">Check Status</button>
+                                        {% endif %}
+                                        {% if test.results %}
+                                            <a href="{{ url_for('view_lab_results', request_id=test.id) }}" class="btn btn-sm btn-success">View Report</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">No lab tests requested yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="radiology" role="tabpanel">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="info-icon bg-warning bg-opacity-10 me-3">
+                            <i class="bi bi-radioactive text-warning"></i>
+                        </div>
+                        <h5 class="mb-0">Radiology</h5>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Radiology Request Form -->
+                    <form method="post" action="{{ url_for('services.request_radiology', patient_id=p.id) }}" class="mb-4">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Scan Type</label>
+                                <select name="scan_type" class="form-select" required>
+                                    <option value="">Select Type</option>
+                                    <option value="CT">CT Scan</option>
+                                    <option value="MR">MRI</option>
+                                    <option value="XRAY">X-Ray</option>
+                                    <option value="US">Ultrasound</option>
+                                    <option value="PET">PET Scan</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Body Part</label>
+                                <input type="text" name="body_part" class="form-control" required placeholder="e.g., CHEST, HEAD, ABDOMEN">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Priority</label>
+                                <select name="priority" class="form-select" required>
+                                    <option value="routine">Routine</option>
+                                    <option value="urgent">Urgent</option>
+                                    <option value="stat">STAT</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Clinical Notes</label>
+                                <textarea name="clinical_notes" class="form-control" rows="2"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-plus-circle me-2"></i>Request Scan
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Radiology History -->
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Body Part</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for scan in p.radiology_requests|sort(attribute='requested_at', reverse=true) %}
+                                <tr>
+                                    <td>{{ scan.requested_at.strftime('%d %b %Y %H:%M') }}</td>
+                                    <td>{{ scan.scan_type }}</td>
+                                    <td>{{ scan.body_part }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if scan.priority == 'stat' else 'warning' if scan.priority == 'urgent' else 'info' }}">
+                                            {{ scan.priority }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if scan.status == 'Completed' else 'warning' }}">
+                                            {{ scan.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if scan.status == 'Pending' %}
+                                            <button class="btn btn-sm btn-info check-status" data-request-id="{{ scan.id }}">Check Status</button>
+                                        {% endif %}
+                                        {% if scan.dicom_file %}
+                                            <a href="{{ url_for('view_dicom', request_id=scan.id) }}" class="btn btn-sm btn-success">View Image</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">No radiology scans requested yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="meta" role="tabpanel">
+            <div class="card p-3 mb-3">
+                <h5>Patient Meta</h5>
+                <div>Registered: {{ p.created_at.strftime('%d %b %Y %H:%M') }}</div>
+                <div>Family: {{ p.family_details or '-' }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lab and Radiology test category/name mapping -->
+<script>
+const TEST_CATEGORIES = {
+    biochemistry: {
+        'Kidney Function': ['GLU', 'UREA', 'CREATININE'],
+        'Liver Function': ['SGOT', 'SGPT', 'ALBUMIN', 'TOTAL_BILIRUBIN'],
+        'Thyroid Function': ['TSH', 'T3', 'T4'],
+        'Cardiac Markers': ['TROPONIN_I'],
+        'Lipid Profile': ['TOTAL_CHOLESTEROL', 'HDL', 'LDL'],
+        'Electrolytes': ['SODIUM', 'POTASSIUM']
+    },
+    microbiology: {
+        'Wet Mount & Staining': ['GRAM_STAIN', 'HANGING_DROP', 'INDIA_INK', 'STOOL_OVA', 'KOH_MOUNT', 'ZN_STAIN'],
+        'Culture & Sensitivity': ['BLOOD_CULTURE', 'URINE_CULTURE', 'SPUTUM_CULTURE', 'WOUND_CULTURE', 'THROAT_CULTURE', 'CSF_CULTURE'],
+        'Fungal Culture': ['FUNGAL_CULTURE', 'FUNGAL_ID', 'ANTIFUNGAL_SENS'],
+        'Serology': ['WIDAL', 'TYPHIDOT', 'DENGUE_NS1', 'MALARIA_AG', 'HIV_ELISA', 'HBSAG']
+    },
+    pathology: {
+        'Histopathology': ['BIOPSY_HISTOPATHOLOGY', 'SURGICAL_PATHOLOGY'],
+        'Hematology': ['CBC', 'PERIPHERAL_SMEAR', 'BONE_MARROW', 'COAGULATION'],
+        'Immunohistochemistry': ['IHC_MARKERS', 'SPECIAL_STAINS', 'MOLECULAR_PATH']
+    }
+};
+
+document.getElementById('testCategory').addEventListener('change', function() {
+    const category = this.value;
+    const testSelect = document.getElementById('testName');
+    testSelect.innerHTML = '<option value="">Select Test</option>';
+    
+    if (category && TEST_CATEGORIES[category]) {
+        for (const [subcategory, tests] of Object.entries(TEST_CATEGORIES[category])) {
+            const group = document.createElement('optgroup');
+            group.label = subcategory;
+            for (const test of tests) {
+                const option = document.createElement('option');
+                option.value = test;
+                option.textContent = test.replace(/_/g, ' ');
+                group.appendChild(option);
+            }
+            testSelect.appendChild(group);
+        }
+    }
+});
+
+// Status check buttons
+document.querySelectorAll('.check-status').forEach(button => {
+    button.addEventListener('click', async function(e) {
+        e.preventDefault();
+        const requestId = this.dataset.requestId;
+        try {
+            const response = await fetch(`/api/check_status/${requestId}`);
+            const data = await response.json();
+            alert(`Status: ${data.status}\n${data.message || ''}`);
+        } catch (error) {
+            alert('Error checking status. Please try again.');
+        }
+    });
+});
+</script>
+{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <script>
+        const vitalRanges = {
+            temperature: {
+                min: 35.0,
+                max: 40.0,
+                severe_min: 34.0,
+                severe_max: 41.0,
+                unit: '°C'
+            },
+            pulse_rate: {
+                min: 60,
+                max: 100,
+                severe_min: 40,
+                severe_max: 130,
+                unit: 'bpm'
+            },
+            respiratory_rate: {
+                min: 12,
+                max: 20,
+                severe_min: 8,
+                severe_max: 30,
+                unit: 'breaths/min'
+            },
+            oxygen_saturation: {
+                min: 95,
+                max: 100,
+                severe_min: 90,
+                severe_max: 100,
+                unit: '%'
+            }
+        };
+
+        function updateVitalCardState(inputElement, value, ranges) {
+            const card = inputElement.closest('.vital-card');
+            card.classList.remove('has-warning', 'has-danger');
+            
+            if (value) {
+                const numValue = parseFloat(value);
+                if (numValue < ranges.severe_min || numValue > ranges.severe_max) {
+                    card.classList.add('has-danger');
+                    inputElement.classList.add('is-invalid');
+                    return 'danger';
+                } else if (numValue < ranges.min || numValue > ranges.max) {
+                    card.classList.add('has-warning');
+                    inputElement.classList.add('is-invalid');
+                    return 'warning';
+                } else {
+                    inputElement.classList.remove('is-invalid');
+                    return 'normal';
+                }
+            }
+            return null;
+        }
+
+        function validateBP(bp) {
+            const bpPattern = /^(\d{2,3})\/(\d{2,3})$/;
+            const match = bp.match(bpPattern);
+            if (!match) return null;
+            
+            const systolic = parseInt(match[1]);
+            const diastolic = parseInt(match[2]);
+            
+            if (systolic < 70 || systolic > 200 || diastolic < 40 || diastolic > 120) {
+                return 'danger';
+            } else if (systolic < 90 || systolic > 140 || diastolic < 60 || diastolic > 90) {
+                return 'warning';
+            }
+            return 'normal';
+        }
+
+        function checkVitals() {
+            const form = document.getElementById('vitalsForm');
+            let alerts = {
+                danger: [],
+                warning: []
+            };
+
+            // Check each vital sign
+            for (const [vital, ranges] of Object.entries(vitalRanges)) {
+                const input = form[vital];
+                const value = input.value ? parseFloat(input.value) : null;
+                
+                if (value !== null) {
+                    const status = updateVitalCardState(input, value, ranges);
+                    if (status === 'danger') {
+                        alerts.danger.push(`${vital.replace('_', ' ').toUpperCase()}: ${value}${ranges.unit} (Critical Range: ${ranges.severe_min}-${ranges.severe_max}${ranges.unit})`);
+                    } else if (status === 'warning') {
+                        alerts.warning.push(`${vital.replace('_', ' ').toUpperCase()}: ${value}${ranges.unit} (Normal Range: ${ranges.min}-${ranges.max}${ranges.unit})`);
+                    }
+                }
+            }
+
+            // Check blood pressure
+            const bp = form.blood_pressure.value;
+            if (bp) {
+                const bpStatus = validateBP(bp);
+                const bpInput = form.blood_pressure;
+                const bpCard = bpInput.closest('.vital-card');
+                
+                bpCard.classList.remove('has-warning', 'has-danger');
+                if (bpStatus === 'danger') {
+                    bpCard.classList.add('has-danger');
+                    bpInput.classList.add('is-invalid');
+                    alerts.danger.push('BLOOD PRESSURE: ' + bp + ' mmHg (Critical Range)');
+                } else if (bpStatus === 'warning') {
+                    bpCard.classList.add('has-warning');
+                    bpInput.classList.add('is-invalid');
+                    alerts.warning.push('BLOOD PRESSURE: ' + bp + ' mmHg (Outside Normal Range)');
+                } else if (bpStatus === 'normal') {
+                    bpInput.classList.remove('is-invalid');
+                } else {
+                    bpInput.classList.add('is-invalid');
+                    alerts.warning.push('BLOOD PRESSURE: Invalid format (Use format: 120/80)');
+                }
+            }
+
+            // Check consciousness
+            const consciousness = form.consciousness.value;
+            if (!consciousness) {
+                alerts.warning.push('Please select consciousness level (AVPU)');
+                form.consciousness.classList.add('is-invalid');
+            } else {
+                form.consciousness.classList.remove('is-invalid');
+                if (consciousness !== 'Alert') {
+                    alerts.danger.push(`CONSCIOUSNESS: Patient is ${consciousness} (Not Alert)`);
+                }
+            }
+
+            // Show alerts
+            if (alerts.danger.length > 0 || alerts.warning.length > 0) {
+                let message = '';
+                if (alerts.danger.length > 0) {
+                    message += '🚨 CRITICAL ALERTS:\n' + alerts.danger.join('\n') + '\n\n';
+                }
+                if (alerts.warning.length > 0) {
+                    message += '⚠️ WARNINGS:\n' + alerts.warning.join('\n');
+                }
+                alert(message);
+            } else {
+                alert('✅ All vital signs are within normal ranges.');
+            }
+        }
+
+        // Real-time validation
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('vitalsForm');
+            const inputs = form.querySelectorAll('input, select');
+            
+            inputs.forEach(input => {
+                const inputName = input.name;
+                
+                input.addEventListener('input', function() {
+                    if (inputName in vitalRanges) {
+                        const value = this.value ? parseFloat(this.value) : null;
+                        if (value !== null) {
+                            updateVitalCardState(this, value, vitalRanges[inputName]);
+                        } else {
+                            const card = this.closest('.vital-card');
+                            card.classList.remove('has-warning', 'has-danger');
+                            this.classList.remove('is-invalid');
+                        }
+                    } else if (inputName === 'blood_pressure') {
+                        const bpStatus = validateBP(this.value);
+                        const card = this.closest('.vital-card');
+                        
+                        card.classList.remove('has-warning', 'has-danger');
+                        this.classList.remove('is-invalid');
+                        
+                        if (bpStatus === 'danger') {
+                            card.classList.add('has-danger');
+                            this.classList.add('is-invalid');
+                        } else if (bpStatus === 'warning') {
+                            card.classList.add('has-warning');
+                            this.classList.add('is-invalid');
+                        }
+                    }
+                });
+                
+                input.addEventListener('change', function() {
+                    if (this.name === 'consciousness' && this.value) {
+                        const card = this.closest('.vital-card');
+                        card.classList.remove('has-warning', 'has-danger');
+                        this.classList.remove('is-invalid');
+                        
+                        if (this.value !== 'Alert') {
+                            card.classList.add('has-danger');
+                        }
+                    }
+                });
+            });
+            
+            // Add form submit handler
+            form.addEventListener('submit', function(e) {
+                const hasInvalid = form.querySelectorAll('.is-invalid').length > 0;
+                const hasDanger = form.querySelectorAll('.has-danger').length > 0;
+                
+                if (hasInvalid || hasDanger) {
+                    const proceed = confirm('Warning: Some vital signs are abnormal. Are you sure you want to submit?');
+                    if (!proceed) {
+                        e.preventDefault();
+                    }
+                }
+            });
+        });
+    </script>
+    <style>
+        /* Common Card Styles */
+        .card {
+            border: none;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* Icons and Badges */
+        .info-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .patient-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .badge {
+            padding: 0.5em 0.8em;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        /* Information Groups */
+        .info-group {
+            padding: 0.5rem;
+            border-radius: 8px;
+            transition: background-color 0.3s ease;
+        }
+        .info-group:hover {
+            background-color: #f8f9fa;
+        }
+        
+        /* Vital Signs Cards */
+        .vital-card {
+            height: 100%;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .vital-card:hover {
+            background-color: #f8f9fa;
+        }
+        .vital-card .form-control,
+        .vital-card .form-select {
+            border-radius: 6px;
+        }
+        .vital-card .input-group-text {
+            background: white;
+        }
+
+        /* Notes Timeline */
+        .notes-timeline {
+            position: relative;
+        }
+        .note-item {
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .note-item:hover {
+            background: #f1f3f5;
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: var(--bs-primary);
+        }
+        
+        /* Table Styles */
+        .table-responsive::-webkit-scrollbar {
+            height: 6px;
+        }
+        .table-responsive::-webkit-scrollbar-thumb {
+            background-color: #dee2e6;
+            border-radius: 3px;
+        }
+        .table-responsive::-webkit-scrollbar-track {
+            background-color: #f8f9fa;
+        }
+        .table > :not(caption) > * > * {
+            padding: 1rem;
+        }
+        
+        /* Form Controls */
+        .form-control:focus,
+        .form-select:focus {
+            box-shadow: none;
+            border-color: var(--bs-primary);
+        }
+        
+        .form-control.is-invalid,
+        .form-select.is-invalid {
+            border-color: var(--bs-danger);
+            background-image: none;
+        }
+        
+        .vital-card.has-warning {
+            border: 1px solid var(--bs-warning);
+            background-color: var(--bs-warning-bg-subtle);
+        }
+        
+        .vital-card.has-danger {
+            border: 1px solid var(--bs-danger);
+            background-color: var(--bs-danger-bg-subtle);
+        }
+        
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+        }
+        .btn-sm {
+            padding: 0.25rem 0.75rem;
+        }
+        
+        /* Breadcrumb */
+        .breadcrumb {
+            margin: 0;
+            padding: 0;
+            background: none;
+        }
+        .breadcrumb-item + .breadcrumb-item::before {
+            content: "•";
+        }
+    </style>
+{% endblock %}

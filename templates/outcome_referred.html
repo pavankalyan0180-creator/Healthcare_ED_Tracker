@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Referral Document - {{ patient.name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <h3 class="mb-3">Referral Document</h3>
+    <form method="post" action="{{ url_for('save_outcome_document', patient_id=patient.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="outcome_type" value="referred">
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Patient Name</label>
+                <input type="text" class="form-control" value="{{ patient.name }}" readonly>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Age</label>
+                <input type="text" class="form-control" value="{{ patient.age }}" readonly>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Gender</label>
+                <input type="text" class="form-control" value="{{ patient.gender }}" readonly>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">UHID</label>
+                <input type="text" class="form-control" value="{{ patient.uhid }}" readonly>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Admission Date</label>
+                <input type="datetime-local" class="form-control"name="admission_date" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Date & Time of Referral <span class="text-danger">*</span></label>
+                <input type="datetime-local" class="form-control" name="referral_datetime" required>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Chief Complaints & Present Illness <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="chief_complaints" rows="3" required 
+                    placeholder="Primary symptoms and current medical condition"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Provisional Diagnosis <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="provisional_diagnosis" rows="3" required></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <label class="form-label">Treatment Given <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="treatment_given" rows="3" required 
+                    placeholder="List all treatments, medications, and procedures performed"></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Reason for Referral <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="referral_reason" rows="3" required 
+                    placeholder="Specific reason for transfer/referral"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Special Instructions/Precautions</label>
+                <textarea class="form-control" name="special_instructions" rows="3" 
+                    placeholder="Any specific care instructions during transfer"></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Referred To Hospital <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="referred_hospital" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Department <span class="text-danger">*</span></label>
+                <select class="form-control" name="referred_department" required>
+                    <option value="">Select Department</option>
+                    <option value="cardiology">Cardiology</option>
+                    <option value="neurology">Neurology</option>
+                    <option value="orthopedics">Orthopedics</option>
+                    <option value="surgery">Surgery</option>
+                    <option value="medicine">Internal Medicine</option>
+                    <option value="pediatrics">Pediatrics</option>
+                    <option value="oncology">Oncology</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Mode of Transport <span class="text-danger">*</span></label>
+                <select class="form-control" name="transport_mode" required>
+                    <option value="">Select Mode</option>
+                    <option value="ambulance">Ambulance</option>
+                    <option value="private">Private Vehicle</option>
+                    <option value="air">Air Ambulance</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Level of Care During Transport</label>
+                <select class="form-control" name="transport_care_level">
+                    <option value="basic">Basic Life Support</option>
+                    <option value="advanced">Advanced Life Support</option>
+                    <option value="critical">Critical Care</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Urgency Level <span class="text-danger">*</span></label>
+                <select class="form-control" name="urgency_level" required>
+                    <option value="emergency">Emergency</option>
+                    <option value="urgent">Urgent</option>
+                    <option value="routine">Routine</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <label class="form-label">Documents Sent <span class="text-danger">*</span></label>
+                <div class="border rounded p-3">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="documents[]" value="lab_reports">
+                                <label class="form-check-label">Lab Reports</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="documents[]" value="radiology">
+                                <label class="form-check-label">Radiology Images</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="documents[]" value="case_summary">
+                                <label class="form-check-label">Case Summary</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="documents[]" value="treatment_records">
+                                <label class="form-check-label">Treatment Records</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Referring Doctor <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="doctor_name" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">HOD/Supervisor Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="hod_name" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Contact Number <span class="text-danger">*</span></label>
+                <input type="tel" class="form-control" name="doctor_contact" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" name="doctor_email">
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 justify-content-center mt-4">
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-save me-2"></i>Save Referral
+            </button>
+            <button type="button" class="btn btn-info" onclick="window.print()">
+                <i class="bi bi-printer me-2"></i>Print Referral
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

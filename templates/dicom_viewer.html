@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block head %}
+<script src="https://unpkg.com/cornerstone-core@2.3.0/dist/cornerstone.js"></script>
+<script src="https://unpkg.com/dicom-parser@1.8.7/dist/dicomParser.js"></script>
+<script src="https://unpkg.com/cornerstone-wado-image-loader@3.1.2/dist/cornerstoneWADOImageLoader.js"></script>
+<style>
+    #dicomImage {
+        width: 100%;
+        height: 600px;
+        background-color: black;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4">
+        <a href="{{ url_for('patient_profile', patient_id=patient.id) }}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-2"></i>Back to Patient
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">DICOM Viewer</h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h6>Patient Information</h6>
+                    <div><strong>Name:</strong> {{ patient.name }}</div>
+                    <div><strong>UHID:</strong> {{ patient.uhid or '-' }}</div>
+                </div>
+                <div class="col-md-6">
+                    <h6>Scan Information</h6>
+                    <div><strong>Type:</strong> {{ request.scan_type }}</div>
+                    <div><strong>Body Part:</strong> {{ request.body_part }}</div>
+                    <div><strong>Requested:</strong> {{ request.requested_at.strftime('%d %b %Y %H:%M') }}</div>
+                </div>
+            </div>
+
+            <div id="dicomImage"></div>
+
+            <div class="mt-4">
+                <div class="btn-group">
+                    <button class="btn btn-outline-primary" id="zoomIn">
+                        <i class="bi bi-zoom-in"></i> Zoom In
+                    </button>
+                    <button class="btn btn-outline-primary" id="zoomOut">
+                        <i class="bi bi-zoom-out"></i> Zoom Out
+                    </button>
+                    <button class="btn btn-outline-primary" id="pan">
+                        <i class="bi bi-arrows-move"></i> Pan
+                    </button>
+                    <button class="btn btn-outline-primary" id="windowLevel">
+                        <i class="bi bi-brightness-high"></i> Window/Level
+                    </button>
+                    <button class="btn btn-outline-primary" id="reset">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            {% if request.clinical_notes %}
+            <div class="mt-4">
+                <h6>Clinical Notes</h6>
+                <div class="p-3 bg-light rounded">{{ request.clinical_notes }}</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+// Initialize cornerstone
+window.addEventListener('load', function() {
+    cornerstoneWADOImageLoader.external.cornerstone = cornerstone;
+    
+    // Initialize the DICOM image viewer
+    const element = document.getElementById('dicomImage');
+    cornerstone.enable(element);
+
+    // Load the DICOM image
+    const imageId = 'wadouri:{{ url_for("static", filename="uploads/" + request.dicom_file) }}';
+    cornerstone.loadAndCacheImage(imageId).then(function(image) {
+        cornerstone.displayImage(element, image);
+        
+        // Enable tools
+        let isWindowLeveling = false;
+        let isPanning = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        element.addEventListener('mousedown', function(e) {
+            lastX = e.pageX;
+            lastY = e.pageY;
+            if (isWindowLeveling || isPanning) {
+                e.preventDefault();
+            }
+        });
+
+        element.addEventListener('mousemove', function(e) {
+            if (isWindowLeveling && e.buttons === 1) {
+                const deltaX = e.pageX - lastX;
+                const deltaY = e.pageY - lastY;
+                const viewport = cornerstone.getViewport(element);
+                viewport.voi.windowWidth += (deltaX);
+                viewport.voi.windowCenter += (deltaY);
+                cornerstone.setViewport(element, viewport);
+                lastX = e.pageX;
+                lastY = e.pageY;
+                e.preventDefault();
+            } else if (isPanning && e.buttons === 1) {
+                const deltaX = e.pageX - lastX;
+                const deltaY = e.pageY - lastY;
+                const viewport = cornerstone.getViewport(element);
+                viewport.translation.x += (deltaX / viewport.scale);
+                viewport.translation.y += (deltaY / viewport.scale);
+                cornerstone.setViewport(element, viewport);
+                lastX = e.pageX;
+                lastY = e.pageY;
+                e.preventDefault();
+            }
+        });
+
+        // Tool buttons
+        document.getElementById('zoomIn').addEventListener('click', function() {
+            const viewport = cornerstone.getViewport(element);
+            viewport.scale += 0.25;
+            cornerstone.setViewport(element, viewport);
+        });
+
+        document.getElementById('zoomOut').addEventListener('click', function() {
+            const viewport = cornerstone.getViewport(element);
+            viewport.scale -= 0.25;
+            cornerstone.setViewport(element, viewport);
+        });
+
+        document.getElementById('windowLevel').addEventListener('click', function() {
+            isWindowLeveling = !isWindowLeveling;
+            isPanning = false;
+            this.classList.toggle('active');
+            document.getElementById('pan').classList.remove('active');
+        });
+
+        document.getElementById('pan').addEventListener('click', function() {
+            isPanning = !isPanning;
+            isWindowLeveling = false;
+            this.classList.toggle('active');
+            document.getElementById('windowLevel').classList.remove('active');
+        });
+
+        document.getElementById('reset').addEventListener('click', function() {
+            cornerstone.reset(element);
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+from datetime import datetime, timedelta
+import sqlite3
+
+def get_db_connection():
+    conn = sqlite3.connect('ed.db')
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def get_user_stats(username):
+    """Get user statistics using existing database structure"""
+    conn = get_db_connection()
+    try:
+        # Get latest session info
+        cur = conn.execute('''SELECT * FROM user_sessions 
+                            WHERE username = ? 
+                            ORDER BY last_login DESC LIMIT 1''', 
+                         (username,))
+        session = cur.fetchone()
+        
+        # Get patient count
+        cur = conn.execute('''SELECT COUNT(*) as count 
+                            FROM patient 
+                            WHERE doctor_assigned = ?''', 
+                         (username,))
+        patient_count = cur.fetchone()['count']
+        
+        # Get prescription count
+        cur = conn.execute('''SELECT COUNT(*) as count 
+                            FROM prescription 
+                            WHERE prescribed_by = ?''', 
+                         (username,))
+        prescription_count = cur.fetchone()['count']
+        
+        now = datetime.now()
+        today_start = datetime.combine(now.date(), datetime.min.time())
+        
+        if session:
+            last_login = datetime.strptime(session['last_login'], '%Y-%m-%d %H:%M:%S') if session['last_login'] else None
+            last_logout = datetime.strptime(session['last_logout'], '%Y-%m-%d %H:%M:%S') if session['last_logout'] else None
+            
+            # Active if logged in today and no logout, or if last login is after last logout
+            is_active = (last_login and last_login >= today_start and not last_logout) or \
+                       (last_login and last_logout and last_login > last_logout)
+                       
+            # Calculate hours worked today
+            if is_active and last_login >= today_start:
+                hours = (now - last_login).total_seconds() / 3600
+            else:
+                hours = 0
+        else:
+            is_active = False
+            last_login = None
+            last_logout = None
+            hours = 0
+        
+        # Get working days (days with at least one session in last 30 days)
+        thirty_days_ago = now - timedelta(days=30)
+        cur = conn.execute('''SELECT COUNT(DISTINCT date(last_login)) as days
+                            FROM user_sessions 
+                            WHERE username = ?
+                            AND last_login >= ?''',
+                         (username, thirty_days_ago))
+        working_days = cur.fetchone()['days']
+        
+        return {
+            'status': 'Active' if is_active else 'Inactive',
+            'last_login': last_login,
+            'last_logout': last_logout,
+            'hours_today': round(min(hours, 24), 1),  # Cap at 24 hours
+            'working_days': working_days,
+            'leaves': max(0, 20 - working_days),  # Assume 20 working days target
+            'patients': patient_count,
+            'prescriptions': prescription_count
+        }
+        
+    finally:
+        conn.close()

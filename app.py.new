@@ -1,0 +1,113 @@
+# Update the login and logout routes to track sessions
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        role = request.form.get('role')
+        
+        user = UserRole.query.filter_by(username=username, role=role).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            # Log the login event
+            from user_sessions import log_user_login
+            log_user_login(username)
+            flash('Logged in successfully!', 'success')
+            next_page = request.args.get('next')
+            return redirect(next_page or url_for('dashboard'))
+        else:
+            flash('Invalid username, role or password', 'danger')
+    
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    if current_user.is_authenticated:
+        # Log the logout event
+        from user_sessions import log_user_logout
+        log_user_logout(current_user.username)
+    logout_user()
+    return redirect(url_for('login'))
+
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    # Get all users
+    users = db.session.query(UserRole).all()
+    emergency_users = [u for u in users if u.department and u.department.lower() == 'emergency']
+    staff_role_filter = request.args.get('staff_role_filter', 'all')
+    staff_search = request.args.get('staff_search', '').strip().lower()
+    filtered_emergency_users = emergency_users
+    if staff_role_filter != 'all':
+        filtered_emergency_users = [u for u in filtered_emergency_users if u.role and u.role.lower() == staff_role_filter.lower()]
+    if staff_search:
+        filtered_emergency_users = [u for u in filtered_emergency_users if staff_search in (u.username.lower() if hasattr(u, 'username') else '') or staff_search in (u.name.lower() if hasattr(u, 'name') else '')]
+
+    # User Management Table Filter
+    user_search = request.args.get('user_search', '').strip().lower()
+    user_role_filter = request.args.get('user_role_filter', 'all')
+    filtered_users = users
+    if user_role_filter != 'all':
+        filtered_users = [u for u in filtered_users if u.role and u.role.lower() == user_role_filter.lower()]
+    if user_search:
+        filtered_users = [u for u in filtered_users if user_search in (u.username.lower() if hasattr(u, 'username') else '') or user_search in (u.name.lower() if hasattr(u, 'name') else '')]
+
+    # Calculate real-time user metrics
+    from user_sessions import get_user_session, get_user_work_summary
+    from datetime import datetime, timedelta
+    
+    for u in filtered_users:
+        if hasattr(u, 'username'):
+            # Get real-time session status
+            session = get_user_session(u.username)
+            u.status = session.get('status', 'Inactive')
+            u.last_login = session.get('last_login', None)
+            u.last_logout = session.get('last_logout', None)
+            
+            # Get working hours and days
+            work_summary = get_user_work_summary(u.username)
+            u.hours_today = work_summary['total_hours']
+            u.working_days = work_summary['working_days']
+            u.leaves = work_summary['leaves']
+            
+            # Calculate patient activity
+            created_patients = Patient.query.filter_by(
+                doctor_assigned=u.username
+            ).order_by(Patient.created_at.desc()).all()
+            u.patients_created = len(created_patients)
+            
+            # Calculate prescriptions
+            given_prescriptions = Prescription.query.filter_by(
+                prescribed_by=u.username
+            ).order_by(Prescription.prescribed_at.desc()).all()
+            u.prescriptions_given = len(given_prescriptions)
+        else:
+            # Set defaults for users without username
+            u.status = 'Inactive'
+            u.last_login = None
+            u.last_logout = None
+            u.hours_today = 0
+            u.working_days = 0
+            u.leaves = 0
+            u.patients_created = 0
+            u.prescriptions_given = 0
+
+    # Emergency Staff Overview: exclude admin/system accounts
+    staff_roles = ['nurse', 'emo', 'specialist']
+    emergency_users = [u for u in users if u.department 
+                      and u.department.lower() == 'emergency' 
+                      and u.role and u.role.lower() in staff_roles]
+
+    return render_template("dashboard.html",
+        filtered_emergency_users=filtered_emergency_users,
+        filtered_emergency_users_count=len(filtered_emergency_users),
+        filtered_users=filtered_users,
+        users=users,
+        emergency_users=emergency_users
+    )

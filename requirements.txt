@@ -1,0 +1,5 @@
+flask
+flask-restful
+flask-login
+flask-sqlalchemy
+flask-migrate

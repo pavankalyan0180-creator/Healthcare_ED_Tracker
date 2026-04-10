@@ -1,0 +1,474 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Analytics{% endblock %}
+
+{% block head %}
+{{ super() }}
+<style>
+    .analytics-container {
+        padding: 1.5rem;
+    }
+    .chart-container {
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    .chart-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: #2c3e50;
+    }
+    .chart-wrapper {
+        position: relative;
+        height: 400px;
+        margin-bottom: 1rem;
+    }
+    .table-container {
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        overflow-x: auto;
+    }
+    .table-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: #2c3e50;
+    }
+    .metric-card {
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+    .metric-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #3498db;
+    }
+    .metric-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin-top: 0.5rem;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    .table-responsive {
+        overflow-x: auto;
+    }
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+    .table thead {
+        background: rgba(52, 152, 219, 0.1);
+        font-weight: 600;
+    }
+    .table th {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 2px solid rgba(52, 152, 219, 0.2);
+    }
+    .table td {
+        padding: 0.75rem;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    .badge-custom {
+        display: inline-block;
+        padding: 0.4rem 0.8rem;
+        border-radius: 0.5rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    .filter-section {
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    .filter-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: #2c3e50;
+    }
+    .filter-group {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    .filter-item {
+        flex: 1;
+        min-width: 200px;
+    }
+    .filter-item label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #2c3e50;
+        font-size: 0.9rem;
+    }
+    .filter-item select,
+    .filter-item input {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #ddd;
+        border-radius: 0.5rem;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-container">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="bi bi-graph-up text-primary me-2"></i>Patient Analytics</h2>
+            <p class="text-muted mb-0">Comprehensive analysis of patient admissions, outcomes, and departmental trends</p>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <div class="filter-title"><i class="bi bi-funnel me-1"></i>Filters</div>
+        <form method="get" action="{{ url_for('patient_analytics') }}" class="filter-group">
+            <div class="filter-item">
+                <label>Department</label>
+                <select name="department" class="form-select">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept }}" {% if request.args.get('department') == dept %}selected{% endif %}>{{ dept }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-item">
+                <label>Date Range</label>
+                <select name="date_range" class="form-select">
+                    <option value="today" {% if request.args.get('date_range') == 'today' %}selected{% endif %}>Today</option>
+                    <option value="week" {% if request.args.get('date_range') == 'week' %}selected{% endif %}>Last 7 Days</option>
+                    <option value="month" {% if request.args.get('date_range') == 'month' %}selected{% endif %}>Last 30 Days</option>
+                    <option value="quarter" {% if request.args.get('date_range') == 'quarter' %}selected{% endif %}>Last 90 Days</option>
+                    <option value="all" {% if request.args.get('date_range', 'month') == 'all' %}selected{% endif %}>All Time</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>Apply Filters
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="stats-grid">
+        <div class="metric-card">
+            <div class="metric-value">{{ total_patients }}</div>
+            <div class="metric-label">Total Patients</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">{{ total_admitted }}</div>
+            <div class="metric-label">Currently Admitted</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">{{ total_discharged }}</div>
+            <div class="metric-label">Discharged</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">{{ total_dead }}</div>
+            <div class="metric-label">Deaths</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">{{ total_lama }}</div>
+            <div class="metric-label">LAMA</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">{{ total_referred }}</div>
+            <div class="metric-label">Referred</div>
+        </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="row">
+        <!-- Arrival Mode Analysis -->
+        <div class="col-12 col-lg-6">
+            <div class="chart-container">
+                <h5 class="chart-title"><i class="bi bi-diagram-3 me-2"></i>Patients by Arrival Mode</h5>
+                <div class="chart-wrapper">
+                    <canvas id="arrivalModeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reason for Admission -->
+        <div class="col-12 col-lg-6">
+            <div class="chart-container">
+                <h5 class="chart-title"><i class="bi bi-list me-2"></i>Reason for Admission</h5>
+                <div class="chart-wrapper">
+                    <canvas id="reasonChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="row">
+        <!-- Triage Status Distribution -->
+        <div class="col-12 col-lg-6">
+            <div class="chart-container">
+                <h5 class="chart-title"><i class="bi bi-exclamation-triangle me-2"></i>Triage Status Distribution</h5>
+                <div class="chart-wrapper">
+                    <canvas id="triageChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Patient Outcomes -->
+        <div class="col-12 col-lg-6">
+            <div class="chart-container">
+                <h5 class="chart-title"><i class="bi bi-graph-up me-2"></i>Patient Outcomes</h5>
+                <div class="chart-wrapper">
+                    <canvas id="outcomesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 3 -->
+    <div class="row">
+        <!-- Department-wise Patient Count -->
+        <div class="col-12 col-lg-6">
+            <div class="chart-container">
+                <h5 class="chart-title"><i class="bi bi-building me-2"></i>Patients by Department</h5>
+                <div class="chart-wrapper">
+                    <canvas id="departmentChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Department Outcomes -->
+        <div class="col-12 col-lg-6">
+            <div class="chart-container">
+                <h5 class="chart-title"><i class="bi bi-pie-chart me-2"></i>Department Outcomes Distribution</h5>
+                <div class="chart-wrapper">
+                    <canvas id="departmentOutcomesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Tables -->
+    <div class="table-container">
+        <h5 class="table-title"><i class="bi bi-table me-2"></i>Detailed Department Analytics</h5>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Total Patients</th>
+                        <th>Admitted</th>
+                        <th>Discharged</th>
+                        <th>Dead</th>
+                        <th>LAMA</th>
+                        <th>Referred</th>
+                        <th>Admission Rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dept_stats in department_stats %}
+                    <tr>
+                        <td><strong>{{ dept_stats.department or 'Not Specified' }}</strong></td>
+                        <td>{{ dept_stats.total }}</td>
+                        <td><span class="badge-custom" style="background: #d1e7dd; color: #198754;">{{ dept_stats.admitted }}</span></td>
+                        <td><span class="badge-custom" style="background: #cff4fc; color: #0dcaf0;">{{ dept_stats.discharged }}</span></td>
+                        <td><span class="badge-custom" style="background: #f8d7da; color: #dc3545;">{{ dept_stats.dead }}</span></td>
+                        <td><span class="badge-custom" style="background: #fff3cd; color: #856404;">{{ dept_stats.lama }}</span></td>
+                        <td><span class="badge-custom" style="background: #e7d4f5; color: #6f42c1;">{{ dept_stats.referred }}</span></td>
+                        <td>{{ "%.1f"|format((dept_stats.admitted / dept_stats.total * 100) if dept_stats.total > 0 else 0) }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Arrival Mode Details Table -->
+    <div class="table-container">
+        <h5 class="table-title"><i class="bi bi-diagram-3 me-2"></i>Arrival Mode Details</h5>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Arrival Mode</th>
+                        <th>Count</th>
+                        <th>Percentage</th>
+                        <th>Admitted</th>
+                        <th>Discharged</th>
+                        <th>Dead</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mode, count in arrival_mode_data.items() %}
+                    <tr>
+                        <td><strong>{{ mode or 'Not Specified' }}</strong></td>
+                        <td>{{ count }}</td>
+                        <td>{{ "%.1f"|format((count / total_patients * 100) if total_patients > 0 else 0) }}%</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Triage Status Details Table -->
+    <div class="table-container">
+        <h5 class="table-title"><i class="bi bi-exclamation-triangle me-2"></i>Triage Status Details</h5>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Triage Status</th>
+                        <th>Count</th>
+                        <th>Percentage</th>
+                        <th>Avg Wait Time (hrs)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for status in ['Critical', 'Urgent', 'Standard', 'Minor'] %}
+                    <tr>
+                        <td><strong>{{ status }}</strong></td>
+                        <td>{{ triage_data.get(status, 0) }}</td>
+                        <td>{{ "%.1f"|format((triage_data.get(status, 0) / total_patients * 100) if total_patients > 0 else 0) }}%</td>
+                        <td>-</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Pass data to JavaScript -->
+<script type="application/json" id="chartDataConfig">
+{
+    "arrival_mode_chart_data": {{ arrival_mode_chart_data | tojson }},
+    "reason_chart_data": {{ reason_chart_data | tojson }},
+    "triage_chart_data": {{ triage_chart_data | tojson }},
+    "outcomes_chart_data": {{ outcomes_chart_data | tojson }},
+    "department_chart_data": {{ department_chart_data | tojson }},
+    "department_outcomes_chart_data": {{ department_outcomes_chart_data | tojson }}
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Parse chart data from JSON
+const chartDataElement = document.getElementById('chartDataConfig');
+const chartData = JSON.parse(chartDataElement.textContent);
+
+// Chart configuration
+const chartConfig = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: {
+            position: 'bottom',
+            labels: {
+                padding: 15,
+                font: { size: 12 }
+            }
+        }
+    }
+};
+
+// Arrival Mode Chart (Bar)
+const arrivalModeCtx = document.getElementById('arrivalModeChart').getContext('2d');
+new Chart(arrivalModeCtx, {
+    type: 'bar',
+    data: chartData.arrival_mode_chart_data,
+    options: Object.assign({}, chartConfig, {
+        scales: {
+            y: { beginAtZero: true }
+        }
+    })
+});
+
+// Reason for Admission Chart (Horizontal Bar)
+const reasonCtx = document.getElementById('reasonChart').getContext('2d');
+new Chart(reasonCtx, {
+    type: 'bar',
+    data: chartData.reason_chart_data,
+    options: Object.assign({}, chartConfig, {
+        indexAxis: 'y',
+        scales: {
+            x: { beginAtZero: true }
+        }
+    })
+});
+
+// Triage Status Chart (Pie)
+const triageCtx = document.getElementById('triageChart').getContext('2d');
+new Chart(triageCtx, {
+    type: 'pie',
+    data: chartData.triage_chart_data,
+    options: chartConfig
+});
+
+// Patient Outcomes Chart (Doughnut)
+const outcomesCtx = document.getElementById('outcomesChart').getContext('2d');
+new Chart(outcomesCtx, {
+    type: 'doughnut',
+    data: chartData.outcomes_chart_data,
+    options: chartConfig
+});
+
+// Department Chart (Column/Bar)
+const departmentCtx = document.getElementById('departmentChart').getContext('2d');
+new Chart(departmentCtx, {
+    type: 'bar',
+    data: chartData.department_chart_data,
+    options: Object.assign({}, chartConfig, {
+        scales: {
+            y: { beginAtZero: true }
+        }
+    })
+});
+
+// Department Outcomes Chart (Stacked Bar)
+const departmentOutcomesCtx = document.getElementById('departmentOutcomesChart').getContext('2d');
+new Chart(departmentOutcomesCtx, {
+    type: 'bar',
+    data: chartData.department_outcomes_chart_data,
+    options: Object.assign({}, chartConfig, {
+        scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true }
+        }
+    })
+});
+</script>
+{% endblock %}

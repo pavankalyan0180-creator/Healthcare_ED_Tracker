@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4">
+        <a href="{{ url_for('patient_profile', patient_id=patient.id) }}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-2"></i>Back to Patient
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">Lab Test Results</h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h6>Patient Information</h6>
+                    <div><strong>Name:</strong> {{ patient.name }}</div>
+                    <div><strong>UHID:</strong> {{ patient.uhid or '-' }}</div>
+                </div>
+                <div class="col-md-6">
+                    <h6>Test Information</h6>
+                    <div><strong>Test:</strong> {{ request.test_name }}</div>
+                    <div><strong>Requested:</strong> {{ request.requested_at.strftime('%d %b %Y %H:%M') }}</div>
+                    <div><strong>Priority:</strong> {{ request.priority }}</div>
+                    <div><strong>Status:</strong> {{ request.status }}</div>
+                </div>
+            </div>
+
+            {% if request.results %}
+            <div class="test-results">
+                <h6>Results</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Value</th>
+                                <th>Unit</th>
+                                <th>Reference Range</th>
+                                <th>Flag</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in request.results|safe %}
+                            <tr>
+                                <td>{{ result.parameter }}</td>
+                                <td>{{ result.value }}</td>
+                                <td>{{ result.unit }}</td>
+                                <td>{{ result.reference_range }}</td>
+                                <td>
+                                    {% if result.flag == 'H' %}
+                                    <span class="badge bg-danger">High</span>
+                                    {% elif result.flag == 'L' %}
+                                    <span class="badge bg-warning">Low</span>
+                                    {% else %}
+                                    <span class="badge bg-success">Normal</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if request.clinical_notes %}
+                <div class="mt-4">
+                    <h6>Clinical Notes</h6>
+                    <div class="p-3 bg-light rounded">{{ request.clinical_notes }}</div>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                Results are not available yet. Please check back later.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

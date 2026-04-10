@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}User Profile - ED Tracker{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2>User Profile</h2>
+    {% if user %}
+    <div class="card mt-3">
+        <div class="card-body">
+            <h4 class="card-title mb-3">{{ user.full_name }} <span class="badge bg-primary">{{ user.role }}</span></h4>
+            <div class="row">
+                <div class="col-md-4">
+                    {% if user.profile_photo %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ user.profile_photo) }}" class="img-fluid rounded mb-3" alt="Profile Photo">
+                    {% else %}
+                        <img src="https://ui-avatars.com/api/?name={{ user.full_name }}" class="img-fluid rounded mb-3" alt="Profile Photo">
+                    {% endif %}
+                </div>
+                <div class="col-md-8">
+                    <ul class="list-group list-group-flush mb-3">
+                        <li class="list-group-item"><strong>Username:</strong> {{ user.username }}</li>
+                        <li class="list-group-item"><strong>Email:</strong> {{ user.email }}</li>
+                        <li class="list-group-item"><strong>Phone:</strong> {{ user.phone }}</li>
+                        <li class="list-group-item"><strong>Department:</strong> {{ user.department }}</li>
+                        <li class="list-group-item"><strong>Role:</strong> {{ user.role }}</li>
+                        <li class="list-group-item"><strong>Date of Birth:</strong> {{ user.dob }}</li>
+                        <li class="list-group-item"><strong>Address:</strong> {{ user.address }}</li>
+                        <li class="list-group-item"><strong>Status:</strong> <span class="badge bg-{{ 'success' if user.status == 'Active' else 'secondary' }}">{{ user.status }}</span></li>
+                        <li class="list-group-item"><strong>Last Login:</strong> {{ user.last_login }}</li>
+                        <li class="list-group-item"><strong>Last Logout:</strong> {{ user.last_logout }}</li>
+                        <li class="list-group-item"><strong>Password:</strong> <span class="text-muted">********</span></li>
+                    </ul>
+                    {% if current_user.role == 'HOD' %}
+                    <form method="POST" action="/admin/user/profile/password">
+                        <input type="hidden" name="username" value="{{ user.username }}">
+                        <div class="mb-3">
+                            <label for="new_password" class="form-label">Set New Password</label>
+                            <input type="password" class="form-control" id="new_password" name="new_password" required>
+                        </div>
+                        <button type="submit" class="btn btn-warning">Update Password</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-danger mt-3">User not found.</div>
+    {% endif %}
+</div>
+{% endblock %}

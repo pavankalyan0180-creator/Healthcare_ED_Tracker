@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}Discharge Document - {{ patient.name }}{% endblock title %}
+
+{% block extra_css %}
+<style>
+    /* Print styles */
+    @media print {
+        .no-print, footer {
+            display: none !important;
+        }
+        .print-only {
+            display: block !important;
+        }
+        .container {
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 20px !important;
+        }
+        .header-section {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #000;
+        }
+        .hospital-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .document-title {
+            font-size: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            text-decoration: underline;
+        }
+        input[type="text"], 
+        input[type="datetime-local"], 
+        textarea, 
+        select {
+            border: none !important;
+            padding: 0 !important;
+            font-size: 14px !important;
+            background: transparent !important;
+        }
+        .form-label {
+            font-weight: bold !important;
+            margin-bottom: 5px !important;
+        }
+        .footer-section {
+            margin-top: 50px;
+            text-align: center;
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            background-color: white;
+        }
+        .signature-section {
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .signature-box {
+            width: 200px;
+            text-align: center;
+        }
+        .signature-line {
+            border-top: 1px solid #000;
+            margin-top: 40px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Print Header -->
+    <div class="header-section print-only" style="display: none;">
+        <div class="hospital-name">ED TRACKER HOSPITAL</div>
+        <div>123 Healthcare Avenue, Medical District</div>
+        <div>Phone: (555) 123-4567 • Email: care@edtracker.com</div>
+        <div>License No: HOSP-2025-789</div>
+    </div>
+
+    <h3 class="mb-3 document-title">DISCHARGE SUMMARY</h3>
+    <form method="post" action="{{ url_for('save_outcome_document', patient_id=patient.id) }}" id="dischargeForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="outcome_type" value="discharged">
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Patient Name</label>
+                <input type="text" class="form-control" value="{{ patient.name }}" readonly>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Age</label>
+                <input type="text" class="form-control" value="{{ patient.age }}" readonly>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Gender</label>
+                <input type="text" class="form-control" value="{{ patient.gender }}" readonly>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">UHID</label>
+                <input type="text" class="form-control" value="{{ patient.uhid }}" readonly>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Admission Date</label>
+                <input type="datetime-local" class="form-control" name="discharge_datetime" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Date & Time of Discharge <span class="text-danger">*</span></label>
+                <input type="datetime-local" class="form-control" name="discharge_datetime" required>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Reason for Admission <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="admission_reason" rows="3" required></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Primary Diagnosis <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="primary_diagnosis" rows="3" required></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <label class="form-label">Treatment Summary <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="treatment_summary" rows="4" required></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Discharge Medications <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="discharge_medications" rows="4" required 
+                    placeholder="1. Medicine Name - Dose - Frequency - Duration&#10;2. Medicine Name - Dose - Frequency - Duration"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Special Instructions</label>
+                <textarea class="form-control" name="special_instructions" rows="4" 
+                    placeholder="Diet restrictions, activity limitations, etc."></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Follow-up Appointment <span class="text-danger">*</span></label>
+                <input type="datetime-local" class="form-control" name="followup_date" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Mode of Discharge <span class="text-danger">*</span></label>
+                <select class="form-control" name="discharge_mode" required>
+                    <option value="">Select Mode</option>
+                    <option value="home">Home</option>
+                    <option value="rehabilitation">Rehabilitation Center</option>
+                    <option value="nursing">Nursing Home</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Primary Doctor <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="doctor_name" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">HOD/Supervisor Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="hod_name" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Condition at Discharge <span class="text-danger">*</span></label>
+                <select class="form-control" name="discharge_condition" required>
+                    <option value="">Select Condition</option>
+                    <option value="improved">Improved</option>
+                    <option value="stable">Stable</option>
+                    <option value="guarded">Guarded</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <label class="form-label">Additional Notes</label>
+                <textarea class="form-control" name="additional_notes" rows="3" 
+                    placeholder="Any additional information or special considerations"></textarea>
+            </div>
+        </div>
+
+        <!-- Signature Section -->
+        <div class="signature-section mt-5">
+            <div class="signature-box">
+                <div class="signature-line"></div>
+                <div>Doctor's Signature</div>
+                <div>{{ form_data.doctor_name if form_data else '' }}</div>
+            </div>
+            <div class="signature-box">
+                <div class="signature-line"></div>
+                <div>HOD's Signature</div>
+                <div>{{ form_data.hod_name if form_data else '' }}</div>
+            </div>
+            <div class="signature-box">
+                <div class="signature-line"></div>
+                <div>Patient/Guardian's Signature</div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 justify-content-center mt-4 no-print">
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-save me-2"></i>Save Document
+            </button>
+            <button type="button" class="btn btn-info" onclick="printDocument()">
+                <i class="bi bi-printer me-2"></i>Print Document
+            </button>
+        </div>
+
+        <!-- Print Footer -->
+        <div class="footer-section print-only" style="display: none;">
+            <div>ED Tracker • Designed for Hospital Staff</div>
+            <div>Simple • Secure • Efficient</div>
+            <div>© {{ now.year }} ED Tracker. All Rights Reserved.</div>
+        </div>
+    </form>
+</div>
+
+<script>
+document.getElementById('dischargeForm').onsubmit = function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    fetch(this.action, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': formData.get('csrf_token')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            alert(data.message);
+            window.location.href = data.redirect_url;
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while saving the document');
+    });
+};
+
+function printDocument() {
+    // Show print-only elements
+    document.querySelectorAll('.print-only').forEach(el => {
+        el.style.display = 'block';
+    });
+    
+    window.print();
+    
+    // Hide print-only elements after printing
+    document.querySelectorAll('.print-only').forEach(el => {
+        el.style.display = 'none';
+    });
+}
+</script>
+{% endblock content %}

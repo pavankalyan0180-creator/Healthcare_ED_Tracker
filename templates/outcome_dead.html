@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Death Certificate - {{ patient.name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <h3 class="mb-3">Death Certificate</h3>
+    <form method="post" action="{{ url_for('save_outcome_document', patient_id=patient.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="outcome_type" value="dead">
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Patient Name</label>
+                <input type="text" class="form-control" value="{{ patient.name }}" readonly>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Age</label>
+                <input type="text" class="form-control" value="{{ patient.age }}" readonly>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Gender</label>
+                <input type="text" class="form-control" value="{{ patient.gender }}" readonly>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">UHID</label>
+                <input type="text" class="form-control" value="{{ patient.uhid }}" readonly>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Admission Date</label>
+               <input type="datetime-local" class="form-control"name="admission_datetime" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Date & Time of Death <span class="text-danger">*</span></label>
+                <input type="datetime-local" class="form-control" name="death_datetime" required>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Immediate Cause of Death <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="immediate_cause" rows="2" required 
+                    placeholder="The final disease or condition resulting in death"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Approximate Interval</label>
+                <input type="text" class="form-control" name="immediate_cause_interval" 
+                    placeholder="Time between onset and death">
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Underlying Causes <span class="text-danger">*</span></label>
+                <textarea class="form-control" name="underlying_causes" rows="3" required 
+                    placeholder="Disease or injury that initiated events resulting in death"></textarea>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Other Significant Conditions</label>
+                <textarea class="form-control" name="other_conditions" rows="3" 
+                    placeholder="Conditions contributing to death but not related to cause"></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label">Manner of Death <span class="text-danger">*</span></label>
+                <select class="form-control" name="manner_of_death" required>
+                    <option value="">Select Manner</option>
+                    <option value="natural">Natural</option>
+                    <option value="accident">Accident</option>
+                    <option value="suicide">Suicide</option>
+                    <option value="homicide">Homicide</option>
+                    <option value="undetermined">Undetermined</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Place of Death</label>
+                <select class="form-control" name="death_place">
+                    <option value="emergency">Emergency Department</option>
+                    <option value="icu">Intensive Care Unit</option>
+                    <option value="ward">General Ward</option>
+                    <option value="operation">Operation Theatre</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Was Autopsy Performed?</label>
+                <select class="form-control" name="autopsy_performed">
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                    <option value="pending">Pending</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Next of Kin Notified <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="next_of_kin_name" required placeholder="Name">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Relationship to Deceased <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="next_of_kin_relation" required>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <label class="form-label">Certifying Doctor <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="doctor_name" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">HOD/Supervisor Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="hod_name" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Medical License Number <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="doctor_license" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Certification Date & Time</label>
+                <input type="datetime-local" class="form-control" name="certification_datetime" value="{{ now }}">
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-12">
+                <label class="form-label">Additional Remarks</label>
+                <textarea class="form-control" name="additional_remarks" rows="3"></textarea>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 justify-content-center mt-4">
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-save me-2"></i>Save Certificate
+            </button>
+            <button type="button" class="btn btn-info" onclick="window.print()">
+                <i class="bi bi-printer me-2"></i>Print Certificate
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
