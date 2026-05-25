@@ -4,11 +4,12 @@ import random
 import string
 from datetime import datetime, timedelta
 import os
+from deploy_config import get_sqlite_path
 
 api_bp = Blueprint('api', __name__)
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-DB_PATH = os.path.join(BASE_DIR, 'ed.db')
+DB_PATH = get_sqlite_path()
 
 # Helper to generate random string
 def random_str(n):
@@ -87,7 +88,7 @@ def api_patients():
 # Patient by UHID endpoint
 @api_bp.route('/api/patient/<uhid>', methods=['GET'])
 def api_patient_by_uhid(uhid):
-    conn = sqlite3.connect('ed.db')
+    conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     c.execute("""
         SELECT uhid, department, created_at, chief_complaints, final_diagnosis, status_color, bed_id, temperature, pulse_rate, blood_pressure, respiratory_rate, oxygen_saturation, consciousness

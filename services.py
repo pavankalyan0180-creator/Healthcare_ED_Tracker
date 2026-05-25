@@ -3,12 +3,13 @@ from flask_login import login_required
 import requests
 import os
 from datetime import datetime
+from deploy_config import get_upload_folder
 from models import db, Patient, LabRequest, RadiologyRequest
 
 # Configuration
-LAB_SERVICE_URL = "http://localhost:8001"  # Laboratory service
-RAD_SERVICE_URL = "http://localhost:8002"  # Radiology service
-UPLOADS_DIR = "uploads"
+LAB_SERVICE_URL = os.environ.get("LAB_SERVICE_URL", "http://localhost:8001")
+RAD_SERVICE_URL = os.environ.get("RAD_SERVICE_URL", "http://localhost:8002")
+UPLOADS_DIR = get_upload_folder()
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 
 # Create Blueprint

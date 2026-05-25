@@ -1,91 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Discharge Document - {{ patient.name }}{% endblock title %}
-
-{% block extra_css %}
-<style>
-    /* Print styles */
-    @media print {
-        .no-print, footer {
-            display: none !important;
-        }
-        .print-only {
-            display: block !important;
-        }
-        .container {
-            width: 100% !important;
-            max-width: none !important;
-            margin: 0 !important;
-            padding: 20px !important;
-        }
-        .header-section {
-            text-align: center;
-            margin-bottom: 20px;
-            padding-bottom: 20px;
-            border-bottom: 2px solid #000;
-        }
-        .hospital-name {
-            font-size: 24px;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-        .document-title {
-            font-size: 20px;
-            margin-bottom: 20px;
-            text-align: center;
-            text-decoration: underline;
-        }
-        input[type="text"], 
-        input[type="datetime-local"], 
-        textarea, 
-        select {
-            border: none !important;
-            padding: 0 !important;
-            font-size: 14px !important;
-            background: transparent !important;
-        }
-        .form-label {
-            font-weight: bold !important;
-            margin-bottom: 5px !important;
-        }
-        .footer-section {
-            margin-top: 50px;
-            text-align: center;
-            position: fixed;
-            bottom: 20px;
-            left: 0;
-            right: 0;
-            padding: 20px;
-            background-color: white;
-        }
-        .signature-section {
-            margin-top: 30px;
-            display: flex;
-            justify-content: space-between;
-        }
-        .signature-box {
-            width: 200px;
-            text-align: center;
-        }
-        .signature-line {
-            border-top: 1px solid #000;
-            margin-top: 40px;
-        }
-    }
-</style>
-{% endblock %}
-
+{% block title %}Discharge Document - {{ patient.name }}{% endblock %}
 {% block content %}
 <div class="container py-4">
-    <!-- Print Header -->
-    <div class="header-section print-only" style="display: none;">
-        <div class="hospital-name">ED TRACKER HOSPITAL</div>
-        <div>123 Healthcare Avenue, Medical District</div>
-        <div>Phone: (555) 123-4567 • Email: care@edtracker.com</div>
-        <div>License No: HOSP-2025-789</div>
-    </div>
-
-    <h3 class="mb-3 document-title">DISCHARGE SUMMARY</h3>
-    <form method="post" action="{{ url_for('save_outcome_document', patient_id=patient.id) }}" id="dischargeForm">
+    <h3 class="mb-3">Discharge Document</h3>
+    <form method="post" action="{{ url_for('save_outcome_document', patient_id=patient.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="outcome_type" value="discharged">
         <div class="row mb-3">
@@ -192,81 +110,14 @@
             </div>
         </div>
 
-        <!-- Signature Section -->
-        <div class="signature-section mt-5">
-            <div class="signature-box">
-                <div class="signature-line"></div>
-                <div>Doctor's Signature</div>
-                <div>{{ form_data.doctor_name if form_data else '' }}</div>
-            </div>
-            <div class="signature-box">
-                <div class="signature-line"></div>
-                <div>HOD's Signature</div>
-                <div>{{ form_data.hod_name if form_data else '' }}</div>
-            </div>
-            <div class="signature-box">
-                <div class="signature-line"></div>
-                <div>Patient/Guardian's Signature</div>
-            </div>
-        </div>
-
-        <div class="d-flex gap-2 justify-content-center mt-4 no-print">
+        <div class="d-flex gap-2 justify-content-center mt-4">
             <button type="submit" class="btn btn-success">
                 <i class="bi bi-save me-2"></i>Save Document
             </button>
-            <button type="button" class="btn btn-info" onclick="printDocument()">
+            <button type="button" class="btn btn-info" onclick="window.print()">
                 <i class="bi bi-printer me-2"></i>Print Document
             </button>
         </div>
-
-        <!-- Print Footer -->
-        <div class="footer-section print-only" style="display: none;">
-            <div>ED Tracker • Designed for Hospital Staff</div>
-            <div>Simple • Secure • Efficient</div>
-            <div>© {{ now.year }} ED Tracker. All Rights Reserved.</div>
-        </div>
     </form>
 </div>
-
-<script>
-document.getElementById('dischargeForm').onsubmit = function(e) {
-    e.preventDefault();
-    
-    const formData = new FormData(this);
-    fetch(this.action, {
-        method: 'POST',
-        body: formData,
-        headers: {
-            'X-CSRFToken': formData.get('csrf_token')
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.status === 'success') {
-            alert(data.message);
-            window.location.href = data.redirect_url;
-        } else {
-            alert('Error: ' + data.message);
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('An error occurred while saving the document');
-    });
-};
-
-function printDocument() {
-    // Show print-only elements
-    document.querySelectorAll('.print-only').forEach(el => {
-        el.style.display = 'block';
-    });
-    
-    window.print();
-    
-    // Hide print-only elements after printing
-    document.querySelectorAll('.print-only').forEach(el => {
-        el.style.display = 'none';
-    });
-}
-</script>
-{% endblock content %}
+{% endblock %}

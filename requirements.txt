@@ -3,3 +3,7 @@ flask-restful
 flask-login
 flask-sqlalchemy
 flask-migrate
+flask-wtf
+gunicorn
+requests
+python-dotenv

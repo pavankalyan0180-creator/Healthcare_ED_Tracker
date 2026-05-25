@@ -15,22 +15,23 @@ from models import (
 from flask_wtf.csrf import CSRFProtect
 from flask_migrate import Migrate
 from analytics import calculate_patient_analytics
+from deploy_config import get_database_url, get_upload_folder
 
 # Service URLs
-LAB_SERVICE_URL = "http://localhost:8001"  # Laboratory service
-RAD_SERVICE_URL = "http://localhost:8002"  # Radiology service
+LAB_SERVICE_URL = os.environ.get("LAB_SERVICE_URL", "http://localhost:8001")
+RAD_SERVICE_URL = os.environ.get("RAD_SERVICE_URL", "http://localhost:8002")
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 app = Flask(__name__)
-app.debug = True
-app.secret_key = "change_this_secret"
+app.debug = os.environ.get("FLASK_DEBUG", "0") == "1"
+app.secret_key = os.environ.get("SECRET_KEY", "change_this_secret")
 
 # Initialize CSRF protection
 csrf = CSRFProtect(app)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(BASE_DIR, 'ed.db')
+app.config['SQLALCHEMY_DATABASE_URI'] = get_database_url()
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['UPLOAD_FOLDER'] = os.path.join(BASE_DIR, 'uploads')
+app.config['UPLOAD_FOLDER'] = get_upload_folder()
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 db = SQLAlchemy(app)
@@ -1878,7 +1879,8 @@ def home_test():
 # Initialize services after all routes are defined
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=app.debug)
 @app.route('/admin/user/profile', methods=['GET'])
 @login_required
 def admin_user_profile():

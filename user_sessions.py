@@ -3,8 +3,9 @@
 
 import sqlite3
 from datetime import datetime
+from deploy_config import get_sqlite_path
 
-DB_PATH = 'ed.db'
+DB_PATH = get_sqlite_path()
 
 # Create user_sessions table if not exists
 CREATE_TABLE_SQL = '''

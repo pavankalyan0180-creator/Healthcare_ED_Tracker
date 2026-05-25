@@ -1,9 +1,10 @@
 from datetime import datetime, timedelta
 import sqlite3
 from calendar import monthrange
+from deploy_config import get_sqlite_path
 
 def get_db_connection():
-    conn = sqlite3.connect('ed.db')
+    conn = sqlite3.connect(get_sqlite_path())
     conn.row_factory = sqlite3.Row
     return conn
 
